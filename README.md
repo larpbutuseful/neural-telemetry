@@ -10,6 +10,8 @@ A live HUD for the AI models running on your own Windows PCs. It finds your LLM 
 
 *Screenshots use demo mode, so the figures are simulated.*
 
+**Contents:** [What it does](#what-it-does) · [Quick start](#quick-start) · [The pages](#the-pages) · [Measure your traffic](#measure-your-traffic) · [Several PCs](#several-pcs) · [If something is wrong](#if-something-is-wrong) · [Privacy](#privacy-and-security) · [Known limits](#known-limits) · [Build from source](#build-from-source)
+
 ## What it does
 
 - **Finds any engine.** Ollama, LM Studio, llama.cpp, vLLM, SGLang, TabbyAPI, KoboldCpp, Jan, LocalAI, Lemonade, text-generation-webui and dozens more, on any port, plus engines nobody has heard of yet if they speak the OpenAI or Ollama API. Name, model, quantisation and context are read from what is running, not from a fixed list.
@@ -29,13 +31,48 @@ A live HUD for the AI models running on your own Windows PCs. It finds your LLM 
 |---|---|
 | ![Models](docs/models.png) | ![Advisor](docs/advisor.png) |
 
-## Install
+## Quick start
 
-Download the zip from the [Releases page](../../releases), extract it and run `NeuralTelemetry.exe`. You need 64-bit Windows 10 or 11. Python and .NET are not required.
+You need 64-bit Windows 10 or 11. You do not need Python, .NET, an account or an internet connection.
 
-The program is not code-signed, so Windows SmartScreen may warn you the first time.
+1. **Download.** Open the [Releases page](../../releases) and download the file that ends in `win-x64.zip`.
+2. **Extract.** Right-click the zip, choose *Extract All*, and pick a folder you will keep, for example `C:\NeuralTelemetry`. Do not run the program from inside the zip: its two `.exe` files must stay in the same folder.
+3. **Start.** Double-click `NeuralTelemetry.exe`. The program is not code-signed, so Windows may show "Windows protected your PC" the first time: choose *More info*, then *Run anyway*.
+4. **Wait a few seconds.** The program looks for your engines, models and hardware. The line at the top tells you what it found.
+5. **Start a model.** Open Ollama, LM Studio or any other engine as you normally do. It appears at the top of the window by itself, usually within 15 seconds. With Ollama you can also press LOAD on the MODELS page.
+6. **See it work.** Press BENCHMARK on the dashboard. The speed, the gauges and the brain come alive.
 
-To look around without any model, run `NeuralTelemetry.exe --demo`. You can also simulate other PCs: `--demo=cluster` (five PCs), `--demo=lab` (four GPUs), `--demo=amd` or `--demo=laptop` (no dedicated GPU). Use `--widget` to open only the small widget.
+To see your own chats measured too, continue with [Measure your traffic](#measure-your-traffic).
+
+**No model yet?** Try the demo. Open the folder, click the address bar of the Explorer window, type `cmd` and press Enter. Then type one of these:
+
+| Command | What it shows |
+|---|---|
+| `NeuralTelemetry.exe --demo` | A gaming PC running a model |
+| `NeuralTelemetry.exe --demo=cluster` | Five PCs working together |
+| `NeuralTelemetry.exe --demo=lab` | A workstation with four GPUs |
+| `NeuralTelemetry.exe --demo=amd` | A PC with an AMD card |
+| `NeuralTelemetry.exe --demo=laptop` | A laptop without a dedicated GPU |
+| `NeuralTelemetry.exe --widget` | Only the small widget, with your real data |
+
+**Update:** close the program, then extract the new zip over the old folder. Your settings and history are kept.
+
+**Uninstall:** delete the folder. To remove your settings and history too, delete `%APPDATA%\NeuralTelemetry` and `%LOCALAPPDATA%\NeuralTelemetry`.
+
+## The pages
+
+| Page | What it is for |
+|---|---|
+| DASHBOARD | Everything at a glance: speed, video memory, RAM, GPU, the model in memory, a log of what happens, and charts |
+| MODELS | Every model on this PC, with its size and whether it fits in video memory. LOAD and UNLOAD work with Ollama |
+| HISTORY | Every measured request: speed, tokens and time to the first token |
+| GPU.PROC | Which programs are using your video memory |
+| SYSTEM | Your PC in 3D, its GPUs, and your other PCs |
+| ADVISOR | Advice for this PC, and a box to ask questions in your own words |
+| SETTINGS | Preferences, MY NETWORK, and your own servers and folders |
+| NEURAL | The animated scenes at full size. Drag to turn them, or switch on AUTO to change scene every 20 seconds |
+
+The two small buttons at the top right open the widget and keep the window above the others.
 
 ## Measure your traffic
 
@@ -45,6 +82,28 @@ Point your client at the proxy instead of your LLM server:
 |---|---|
 | OpenAI-compatible | `http://127.0.0.1:11435/v1` |
 | Ollama | `http://127.0.0.1:11435` |
+
+Step by step:
+
+1. Keep Neural Telemetry open.
+2. In the settings of your chat app, editor or script, find the field called *Base URL*, *API base*, *Endpoint* or *Ollama URL*.
+3. Replace the address of your engine with the one above. Leave the model name as it is. If the app insists on an API key, write anything.
+4. Send a message. The tokens appear on the dashboard while the model writes.
+
+To test it without any app, paste this in PowerShell, with the name of one of your models:
+
+```powershell
+$body = @{ model = "YOUR-MODEL"; messages = @(@{ role = "user"; content = "Say hello" }) } | ConvertTo-Json -Depth 5
+(Invoke-RestMethod http://127.0.0.1:11435/v1/chat/completions -Method Post -ContentType "application/json" -Body $body).choices[0].message.content
+```
+
+Or in Python, with the `openai` package:
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:11435/v1", api_key="none")
+print(client.chat.completions.create(model="YOUR-MODEL", messages=[{"role": "user", "content": "Say hello"}]).choices[0].message.content)
+```
 
 Chat, completions, Responses (`/v1/responses`) and Anthropic Messages (`/v1/messages`) requests are measured. Requests sent straight to a server still work, but they do not appear in the tokens-per-second figures. The proxy runs only while the app is open.
 
@@ -60,7 +119,13 @@ With several GPUs, the dashboard follows the one with the most memory. You can c
 
 ## Several PCs
 
-Install the program on each PC, then open SETTINGS and turn on MY NETWORK on one of them. It shows a code: enter the same code on the others. The PCs find each other within a few seconds and appear on the SYSTEM page and in the CLUSTER scene. Windows may ask once to allow the program on private networks.
+1. Install the program on each PC, and connect the PCs to the same network.
+2. On the first PC, open SETTINGS and turn on MY NETWORK. A code appears next to the switch.
+3. If Windows asks about the firewall, allow the program on **private** networks.
+4. On each other PC, open SETTINGS, turn on MY NETWORK, replace the code with the one of the first PC and press USE CODE.
+5. The PCs find each other within a few seconds. Look at MACHINES on the SYSTEM page, or at the CLUSTER scene on the NEURAL page.
+
+Keep the program open on every PC you want to see.
 
 PCs without the program can appear too. While MY NETWORK is on, the app looks for LLM servers on the PCs yours has recently talked to; those show their engine and models, but not their hardware. Machines that lend hardware to an engine here (llama.cpp RPC workers, exo nodes) are listed as workers, even with MY NETWORK off.
 
@@ -104,6 +169,33 @@ Everything works without configuration. These environment variables cover the un
 | `NEURAL_DB` | Path of the history database |
 | `NEURAL_GPU_SOURCE` | `windows` or `none`, to test other GPU modes |
 
+## If something is wrong
+
+| What you see | What to do |
+|---|---|
+| "Windows protected your PC" | Choose *More info*, then *Run anyway*. The program is not code-signed |
+| `BACKEND NOT FOUND` | `NeuralTelemetryServer.exe` is missing. Extract the whole zip again. If it disappears, your antivirus may have moved it to quarantine |
+| `PORT 8790 IS USED BY ANOTHER PROGRAM` | Another copy or an older version is open. Close it, or see [Use other ports](#use-other-ports) |
+| My engine does not appear | Check that its server is switched on: in LM Studio, for example, it is off by default. Then wait a minute. If it still does not appear, write its address in SETTINGS, MY SERVERS AND FOLDERS |
+| My engine wants an API key | Write its address and key in the same list, as shown in [Your own servers and folders](#your-own-servers-and-folders) |
+| My models do not appear | Write their folder in the same list |
+| The speed stays at 0 while a model writes | Your app is talking straight to the engine. Follow [Measure your traffic](#measure-your-traffic) |
+| Temperature and power show "–" | They are read only from NVIDIA cards |
+| My other PC does not appear | Check that both PCs show the same code, that the program is open on both, and that Windows calls your network *Private* (Settings, Network & internet, then your connection). Otherwise write `pc://` and the address of the other PC in the list |
+| The animations are heavy | In SETTINGS choose 30 for the frame rate, or choose the SIGNAL scene |
+
+Still stuck? Open an [issue](../../issues) and say which engine you use, what you see and what you expected. If it helps, add `%LOCALAPPDATA%\NeuralTelemetry\server.log`, after checking that it holds nothing private.
+
+### Use other ports
+
+Paste this in PowerShell, in the folder of the program. It changes the ports only for this start:
+
+```powershell
+$env:NEURAL_MONITOR_PORT = "8791"; $env:NEURAL_PROXY_PORT = "11436"; .\NeuralTelemetry.exe
+```
+
+Your apps must then use port `11436` instead of `11435`.
+
 ## Privacy and security
 
 - There is no telemetry, account or update check. The app contacts only local LLM servers and the addresses you add. If you turn on MY NETWORK, it also contacts the PCs on your private network, as described in [Several PCs](#several-pcs).
@@ -129,6 +221,7 @@ Everything works without configuration. These environment variables cover the un
 - The LLM figure in SYS.RAM does not include servers that run as `python.exe`.
 - HTTPS servers need a certificate from a public authority: self-signed ones are refused.
 - FIT is an estimate from the file size. A long context needs more memory.
+- The time to first token is known only for streamed replies. It shows "–" when the answer arrives all at once.
 - Live speed counts stream chunks, which can hold more than one token. The final figure uses the server's own count when it reports one.
 
 ## Build from source

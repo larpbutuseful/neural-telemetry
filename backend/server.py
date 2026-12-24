@@ -99,7 +99,7 @@ def load_db_caches(limit: int = 30) -> tuple:
                 """
                 SELECT model, COUNT(*) AS runs,
                        AVG(tok_per_s) AS avg_tps, MAX(tok_per_s) AS best_tps,
-                       AVG(ttft_ms) AS avg_ttft_ms,
+                       COALESCE(AVG(NULLIF(ttft_ms, 0)), 0.0) AS avg_ttft_ms,
                        COALESCE(AVG(NULLIF(prefill_tok_per_s, 0)), 0.0) AS avg_prefill_tps,
                        SUM(completion_tokens) AS total_tokens
                 FROM generations WHERE completion_tokens > 0 AND tok_per_s > 0
@@ -209,8 +209,6 @@ class Gen:
 
     def record(self, end: float) -> Dict[str, Any]:
         n = self.completion_tokens or self.tokens
-        # non-streaming: no first token, the whole request counts as ttft/duration
-        ttft_s = (self.first_tok_t or end) - self.t0
         if self.eval_ns > 0:
             gen_s = self.eval_ns / 1e9
         elif self.first_tok_t is not None and self.tokens > 1 and self.tokens * 2 >= n:
@@ -220,7 +218,7 @@ class Gen:
             gen_s = end - self.t0
         gen_s = max(gen_s, 0.001)
         tps = n / gen_s
-        read_s = self.prompt_eval_ns / 1e9 or (ttft_s if self.first_tok_t is not None else 0.0)
+        read_s = self.prompt_eval_ns / 1e9 or self.ttft_ms() / 1000.0
         prefill = max(self.prompt_tokens - self.cached_tokens, 0) / read_s if read_s > 0 else 0.0
         if prefill > MAX_PREFILL_TPS:
             prefill = 0.0
@@ -231,7 +229,7 @@ class Gen:
             "endpoint": self.endpoint,
             "prompt_tokens": int(self.prompt_tokens or 0),
             "completion_tokens": int(n),
-            "ttft_ms": round(ttft_s * 1000.0, 1),
+            "ttft_ms": round(self.ttft_ms(), 1),  # 0 = unknown: the reply came all at once
             "duration_s": round(gen_s, 3),
             "tok_per_s": round(tps, 2),
             "peak_tok_per_s": round(max(self.peak, tps), 2),

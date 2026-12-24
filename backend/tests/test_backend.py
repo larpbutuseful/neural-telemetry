@@ -263,6 +263,7 @@ def test_cached_prompt_is_not_a_reading_speed():
     g.feed({"choices": [], "timings": {"cache_n": 900, "prompt_n": 100, "prompt_ms": 100, "predicted_n": 20, "predicted_ms": 500}}, 1)
     r = g.record(g.t0 + 2)
     assert (r["prompt_tokens"], r["prefill_tok_per_s"], r["tok_per_s"]) == (1000, 1000, 40)
+    assert r["ttft_ms"] == 0  # not streamed: the time to first token is unknown, not the whole duration
 
 
 # ------------------------------------------------------------ HTTP

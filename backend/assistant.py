@@ -137,8 +137,8 @@ def situation(snap: Dict[str, Any], tok: Optional[Dict[str, Any]] = None, lang: 
     if tok:
         name, speed, usual = short(tok["model"]), tok["avg_tps"], _usual(snap["model_stats"], tok["model"])
         if not tok["tokens"] or not speed:
-            return out("reading", "info", say(f"{name} is reading the prompt", f"{name} sta leggendo la richiesta"),
-                       say("No text written yet.", "Non ha ancora scritto testo."))
+            return out("reading", "info", say(f"{name} is preparing the answer", f"{name} sta preparando la risposta"),
+                       say("No text received yet.", "Non è ancora arrivato testo."))
         detail, level = _tps(speed), "ok"
         if usual:
             ratio = speed / usual

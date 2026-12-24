@@ -149,7 +149,7 @@ def test_headline_priority_and_calm():
     for i in range(12):  # an agent: a second of reading, a second of writing, a second of nothing
         r.tick(s, tok=({**tok, "tokens": 0}, tok, None)[i % 3])
         seen.append(r.a.headline["headline"])
-    assert seen == ["a-7b is reading the prompt"] + ["a-7b is writing"] * 11
+    assert seen == ["a-7b is preparing the answer"] + ["a-7b is writing"] * 11
     r.tick(s, 4)
     assert r.a.headline["headline"] == "a-7b is loaded and ready"
 

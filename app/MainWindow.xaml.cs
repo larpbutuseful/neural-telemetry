@@ -314,12 +314,12 @@ public partial class MainWindow : Window
         else
         {
             _tpsAvg.Target = last?.TokPerS ?? 0; _tpsAvg.Blank = last == null;
-            _tpsTtft.Target = last?.TtftMs ?? 0; _tpsTtft.Blank = last == null;
+            _tpsTtft.Target = last?.TtftMs ?? 0; _tpsTtft.Blank = last is not { TtftMs: > 0 };
             _tpsPrefill.Target = last?.PrefillTokPerS ?? 0; _tpsPrefill.Blank = last == null || last.PrefillTokPerS <= 0;
             _tpsTokens.Target = last?.CompletionTokens ?? 0; _tpsTokens.Blank = last == null;
             _genTokens.Target = last?.CompletionTokens ?? 0; _genElapsed.Target = last?.DurationS ?? 0;
             _genTps.Target = last?.TokPerS ?? 0; _genFourth.Target = last?.TtftMs ?? 0;
-            _genTokens.Blank = _genElapsed.Blank = _genTps.Blank = _genFourth.Blank = last == null;
+            _genTokens.Blank = _genElapsed.Blank = _genTps.Blank = last == null; _genFourth.Blank = _tpsTtft.Blank;
         }
         _heroRead.Target = _tpsPrefill.Target; _heroRead.Blank = _tpsPrefill.Blank; // same READ figure as the stats card
         var ph = SignalField.PhaseOf(_hub, now, ref _lastLiveAt);
@@ -939,7 +939,7 @@ public partial class MainWindow : Window
             write = l.TokPerS; read = l.PrefillTokPerS; ttft = l.TtftMs; tok = l.CompletionTokens;
         }
         if (write <= 0) return msg.Length > 0 ? msg : "BENCHMARK // DONE";
-        return "BENCHMARK // WRITE " + Fmt.Num(write, 1) + " TOK/S // READ " + (read > 0 ? Fmt.Num(read, 1) + " TOK/S" : "–") + " // " + Fmt.Num(tok, 0) + " TOK // TTFT " + Fmt.Num(ttft, 0) + " MS";
+        return "BENCHMARK // WRITE " + Fmt.Num(write, 1) + " TOK/S // READ " + (read > 0 ? Fmt.Num(read, 1) + " TOK/S" : "–") + " // " + Fmt.Num(tok, 0) + " TOK // TTFT " + Fmt.Ms(ttft).ToUpperInvariant();
     }
 
     private async Task RunAction(string path, object payload, string startMsg, Func<string, string>? success = null)
