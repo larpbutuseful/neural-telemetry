@@ -1,0 +1,43 @@
+{
+  "engine": "Foundry Local",
+  "sources": [
+    "https://learn.microsoft.com/en-us/azure/foundry-local/reference/reference-rest"
+  ],
+  "port": 5272,
+  "process": "",
+  "note": "The /openai/* routes of the documented CLI service (preview). Lists are plain arrays of strings. /v1/models is not in this reference, so it is left out here: with it absent only /openai/status can recognise the engine. The port is dynamic; 5272 is the one in the documented example.",
+  "routes": {
+    "/openai/status": {
+      "json": {
+        "Endpoints": [
+          "http://localhost:5272"
+        ],
+        "ModelDirPath": "/path/to/models",
+        "PipeName": "inference_agent"
+      }
+    },
+    "/openai/models": {
+      "json": [
+        "Phi-4-mini-instruct-generic-cpu",
+        "phi-3.5-mini-instruct-generic-cpu"
+      ]
+    },
+    "/openai/loadedmodels": {
+      "json": [
+        "Phi-4-mini-instruct-generic-cpu"
+      ]
+    }
+  },
+  "expect": {
+    "name": "Foundry Local",
+    "models": [
+      "Phi-4-mini-instruct-generic-cpu",
+      "phi-3.5-mini-instruct-generic-cpu"
+    ],
+    "loaded": [
+      "Phi-4-mini-instruct-generic-cpu"
+    ],
+    "quant": "",
+    "context": 0
+  }
+}

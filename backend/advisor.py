@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -14,6 +15,8 @@ MEMORY_TYPES = {20: "DDR", 21: "DDR2", 24: "DDR3", 26: "DDR4", 34: "DDR5", 30: "
 NOT_CHAT = re.compile(r"embed|rerank|bge-|minilm|whisper", re.I)
 Q4_GB_PER_B = 0.6  # typical size of a Q4_K_M model per billion parameters
 OVERHEAD_GB = 1.5
+SLOW = 0.6          # share of the usual speed below which a request counts as slow
+RAM_FULL_PCT = 88
 
 INVENTORY = r"""
 $ErrorActionPreference = 'SilentlyContinue'
@@ -65,16 +68,21 @@ def summarise(raw: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def params_b(m: Dict[str, Any]) -> float:
-    """Billions of parameters, from '30.5B', '137M' or '8x7B'."""
-    match = re.fullmatch(r"(?:(\d+)X)?([\d.]+)([BM])", str(m.get("params") or "").upper())
+    """Billions of parameters, from '30.5B', '137M', '8x7B' or 'E4B'."""
+    match = re.fullmatch(r"(?:(\d+)X|E)?([\d.]+)([BM])", str(m.get("params") or "").upper())
     if not match:
         return 0.0
     return int(match[1] or 1) * float(match[2]) / (1 if match[3] == "B" else 1000)
 
 
+def can_chat(m: Dict[str, Any]) -> bool:
+    """What the engine or the file says about the model comes first, its name only when they say nothing."""
+    return m["task"] in ("chat", "vision") if m.get("task") else not NOT_CHAT.search(m["name"])
+
+
 def best_model(installed: List[Dict[str, Any]], fit: str = "100% VRAM", below_gb: float = 1e9) -> Optional[Dict[str, Any]]:
     """The largest chat model with the given fit: with equal size on disk, more parameters win."""
-    rows = [m for m in installed if m.get("fit") == fit and m["size_gb"] < below_gb and not NOT_CHAT.search(m["name"])]
+    rows = [m for m in installed if m.get("fit") == fit and m["size_gb"] < below_gb and can_chat(m)]
     return max(rows, key=lambda m: (params_b(m), m["size_gb"]), default=None)
 
 
@@ -88,7 +96,7 @@ def advise(providers: List[Any], loaded: List[Dict[str, Any]], installed: List[D
 
     best = best_model(installed)
     if not providers:
-        note("crit", "NO LLM SERVER FOUND", "Start Ollama, LM Studio, llama.cpp or another local server: it is detected automatically.")
+        note("crit", "NO LLM SERVER FOUND", "Start any local LLM server: it is detected automatically.")
     elif not loaded and all(p.kind == "openai" for p in providers):
         note("info", "SERVER READY", "Custom servers do not say which model is in memory. Send a request through the proxy to measure it.")
     elif not loaded:
@@ -116,10 +124,10 @@ def advise(providers: List[Any], loaded: List[Dict[str, Any]], installed: List[D
         note("info", "MEMORY SPLIT NOT REPORTED", f"{', '.join(sorted({m['provider'] for m in unknown}))} does not report the VRAM and RAM used by {what}.")
 
     usual = next((s for s in stats if last and s["model"] == last["model"] and s["runs"] >= 5), None)
-    if usual and 0 < last["tok_per_s"] < usual["avg_tps"] * 0.6:
+    if usual and 0 < last["tok_per_s"] < usual["avg_tps"] * SLOW:
         note("warn", "SLOWER THAN USUAL", f"{last['model']} wrote {last['tok_per_s']:.0f} tok/s against an average of {usual['avg_tps']:.0f}. "
              "Check for other programs using the GPU or a longer context.")
-    if ram_pct > 88:
+    if ram_pct > RAM_FULL_PCT:
         note("crit", f"SYSTEM RAM AT {ram_pct:.0f}%", "Risk of disk swapping and heavy slowdown for offloaded models.")
     if 0 < disk_free_gb < 20:
         note("warn", f"ONLY {disk_free_gb:.0f} GB FREE ON DISK", "Downloading a new model may fail.")
@@ -154,23 +162,33 @@ def disk_free_gb() -> float:
 SYSTEM_PROMPT = """You are the assistant built into Neural Telemetry, a monitor for local AI models. You run on the user's own PC.
 Answer in the language of the question, in a few short plain-text sentences, without Markdown.
 Use only the live data below for facts about this PC. If something is not in it, say you cannot see it. You cannot change anything on the PC.
+The "facts" are already calculated: trust them and do not redo the arithmetic.
 LIVE DATA:
 """
 
 
-def briefing(snapshot: Dict[str, Any], live: str, small: bool = False) -> str:
+def briefing(snapshot: Dict[str, Any], live: str, facts: Sequence[str] = (), small: bool = False) -> str:
     """small: keep it short for a model with little context."""
     def pick(m: Dict[str, Any], *keys: str) -> Dict[str, Any]:
-        return {k: m.get(k) for k in keys}
+        return {k: m[k] for k in keys if m.get(k) not in (None, "", 0)}
+
+    def row(m: Dict[str, Any]) -> str:
+        ctx = f"context up to {m['context_max']}" if m.get("context_max") else ""
+        return " | ".join(str(x) for x in (m["name"], m["params"], m["quant"], m.get("format"), m.get("task"), ctx, f"{m['size_gb']} GB", m.get("fit")) if x)
 
     data = {
         "hardware": snapshot["hardware"], "memory": snapshot["system"],
-        "servers": [p["name"] for p in snapshot["providers"]],
-        "loaded": [pick(m, "name", "provider", "size_gb", "vram_gb", "ram_gb", "split_known", "context_length") for m in snapshot["loaded_models"]],
-        "installed": [f"{m['name']} | {m['params']} | {m['size_gb']} GB | {m.get('fit')}" for m in snapshot["installed_models"][:8 if small else 40]],
-        "measured_speed": [pick(s, "model", "runs", "avg_tps", "avg_ttft_ms") for s in snapshot["model_stats"][:10]],
-        "last_requests": [pick(r, "model", "tok_per_s", "ttft_ms", "completion_tokens") for r in snapshot["recent"][:5]],
-        "advice": [f"{d['title']}: {d['detail']}" for d in snapshot["diagnostics"]],
+        "engines": [{**pick(p, "name", "version", "url", "models"), "kind": p["id"]} for p in snapshot["providers"]],
+        "loaded": [{**pick(m, "name", "provider", "quant", "format", "task", "size_gb", "vram_gb", "ram_gb", "context_length", "context_max"), "split_known": m["split_known"]}
+                   for m in snapshot["loaded_models"]],
+        "installed": [row(m) for m in snapshot["installed_models"][:8 if small else 40]],
+        "measured_speed": [pick(s, "model", "runs", "avg_tps", "best_tps", "avg_ttft_ms") for s in snapshot["model_stats"][:3 if small else 10]],
+        "last_requests": [pick(r, "model", "tok_per_s", "ttft_ms", "completion_tokens") for r in snapshot["recent"][:2 if small else 5]],
+        "machines": [{**pick(m, "name", "source", "cpu", "ram_total_gb", "engines", "models", "tps"), "this_pc": m["self"], "online": m["online"],
+                      "gpus": [f"{g['name']}, {g['vram_used_gb']} of {g['vram_total_gb']} GB VRAM used" + (f", load {g['load']:.0f}%" if g["load"] >= 0 else "") for g in m["gpus"]]}
+                     for m in (snapshot.get("machines") or [])[:3 if small else 10]] if len(snapshot.get("machines") or []) > 1 else [],
+        "advice": [f"{d['title']}: {d['detail']}" for d in snapshot["diagnostics"] if not small or d["level"] in ("warn", "crit")],
+        "recent_events": [f"{max(time.time() - e['ts'], 0) / 60:.0f} min ago: {e['title']}: {e['detail']}" for e in snapshot["events"][:3 if small else 8]],
     }
     # last, where small models pay most attention
-    return SYSTEM_PROMPT + json.dumps(data, ensure_ascii=False) + "\nSENSORS RIGHT NOW:\n" + live[:2000]
+    return SYSTEM_PROMPT + json.dumps(data, ensure_ascii=False) + "\nSENSORS RIGHT NOW:\n" + live[:800 if small else 2000] + "\nfacts:\n" + "\n".join(facts)

@@ -1,0 +1,114 @@
+{
+  "engine": "llama.cpp",
+  "sources": [
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-context.cpp"
+  ],
+  "port": 8080,
+  "process": "llama-server.exe",
+  "note": "owned_by is 'llamacpp'. Started with --alias, so the id says nothing: quantisation is in meta.ftype and /props model_ftype ('Q4_K - Medium') and in the file name of model_path. meta.n_ctx is the context in use, n_ctx_train the maximum. Older builds have no ftype and no n_ctx in meta. No VRAM figure. While loading, /health answers 503.",
+  "routes": {
+    "/health": {
+      "json": {
+        "status": "ok"
+      }
+    },
+    "/v1/models": {
+      "json": {
+        "models": [
+          {
+            "name": "gpt-4o-mini",
+            "model": "gpt-4o-mini",
+            "modified_at": "",
+            "size": "",
+            "digest": "",
+            "type": "model",
+            "description": "",
+            "tags": [
+              ""
+            ],
+            "capabilities": [
+              "completion"
+            ],
+            "parameters": "",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "",
+              "families": [
+                ""
+              ],
+              "parameter_size": "",
+              "quantization_level": ""
+            }
+          }
+        ],
+        "object": "list",
+        "data": [
+          {
+            "id": "gpt-4o-mini",
+            "aliases": [
+              "gpt-4o-mini"
+            ],
+            "tags": [],
+            "object": "model",
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "created": 1735142223,
+            "owned_by": "llamacpp",
+            "meta": {
+              "vocab_type": 2,
+              "n_vocab": 128256,
+              "n_ctx": 8192,
+              "n_ctx_train": 131072,
+              "n_embd": 4096,
+              "n_params": 8030261312,
+              "size": 4912898304,
+              "ftype": "Q4_K - Medium"
+            }
+          }
+        ]
+      }
+    },
+    "/props": {
+      "json": {
+        "default_generation_settings": {
+          "params": {
+            "n_predict": -1,
+            "temperature": 0.8
+          },
+          "n_ctx": 8192
+        },
+        "total_slots": 1,
+        "model_alias": "gpt-4o-mini",
+        "model_ftype": "Q4_K - Medium",
+        "model_path": "../models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+        "modalities": {
+          "vision": false,
+          "video": false,
+          "audio": false
+        },
+        "chat_template": "...",
+        "build_info": "b6000-0a1b2c3d",
+        "is_sleeping": false
+      }
+    }
+  },
+  "expect": {
+    "name": "llama.cpp",
+    "models": [
+      "gpt-4o-mini"
+    ],
+    "loaded": [
+      "gpt-4o-mini"
+    ],
+    "quant": "Q4_K_M",
+    "context": 8192
+  }
+}

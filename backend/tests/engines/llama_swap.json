@@ -1,0 +1,93 @@
+{
+  "engine": "llama-swap",
+  "sources": [
+    "https://github.com/mostlygeek/llama-swap/blob/main/internal/server/api.go",
+    "https://github.com/mostlygeek/llama-swap/blob/main/internal/server/apigroup.go",
+    "https://github.com/mostlygeek/llama-swap/blob/main/internal/server/server.go"
+  ],
+  "port": 8080,
+  "process": "llama-swap.exe",
+  "note": "A gateway: owned_by is 'llama-swap'. /running lists the live processes with state and the full start command (the GGUF path, and so the quantisation, is in cmd). status.value 'loaded' covers every process that is not stopped, starting ones too. Older versions have no status and no context. The real engine is a llama-server child on another port. /props needs ?model=.",
+  "routes": {
+    "/health": {
+      "text": "OK"
+    },
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen-coder",
+            "object": "model",
+            "created": 1735142223,
+            "owned_by": "llama-swap",
+            "name": "Qwen 3 Coder",
+            "context_length": 32768,
+            "context_window": 32768,
+            "meta": {
+              "llamaswap": {
+                "type": "model"
+              },
+              "n_ctx": 32768
+            },
+            "status": {
+              "value": "loaded"
+            }
+          },
+          {
+            "id": "gemma",
+            "object": "model",
+            "created": 1735142223,
+            "owned_by": "llama-swap",
+            "name": "Gemma 3 4B",
+            "context_length": 8192,
+            "context_window": 8192,
+            "meta": {
+              "llamaswap": {
+                "type": "model"
+              },
+              "n_ctx": 8192
+            },
+            "status": {
+              "value": "unloaded"
+            }
+          }
+        ]
+      }
+    },
+    "/running": {
+      "json": {
+        "running": [
+          {
+            "model": "qwen-coder",
+            "state": "ready",
+            "cmd": "llama-server --port 5800 --model /models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf --ctx-size 32768",
+            "proxy": "http://localhost:5800",
+            "ttl": 300,
+            "name": "Qwen 3 Coder",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "240",
+        "commit": "0a1b2c3",
+        "build_date": "2026-12-01T00:00:00Z"
+      }
+    }
+  },
+  "expect": {
+    "name": "llama-swap",
+    "models": [
+      "qwen-coder",
+      "gemma"
+    ],
+    "loaded": [
+      "qwen-coder"
+    ],
+    "quant": "",
+    "context": 32768
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "engine": "AnythingLLM",
+  "sources": [
+    "https://github.com/Mintplex-Labs/anything-llm/blob/master/server/index.js",
+    "https://github.com/Mintplex-Labs/anything-llm/blob/master/server/endpoints/api/openai/index.js",
+    "https://github.com/Mintplex-Labs/anything-llm/blob/master/server/endpoints/system.js",
+    "https://github.com/Mintplex-Labs/anything-llm/blob/master/server/utils/middleware/validApiKey.js"
+  ],
+  "port": 3001,
+  "process": "",
+  "note": "A front end, NOT an engine. /api/ping is {\"online\": true}. Paths outside /api answer 200 with its HTML page. Its OpenAI list is /api/v1/openai/models, wants a key (403 without one) and lists workspaces, not models.",
+  "routes": {
+    "/": {
+      "text": "<!doctype html><html><head><title>AnythingLLM</title></head><body></body></html>"
+    },
+    "/v1/models": {
+      "text": "<!doctype html><html><head><title>AnythingLLM</title></head><body></body></html>"
+    },
+    "/health": {
+      "text": "<!doctype html><html><head><title>AnythingLLM</title></head><body></body></html>"
+    },
+    "/props": {
+      "text": "<!doctype html><html><head><title>AnythingLLM</title></head><body></body></html>"
+    },
+    "/openapi.json": {
+      "text": "<!doctype html><html><head><title>AnythingLLM</title></head><body></body></html>"
+    },
+    "/api/ping": {
+      "json": {
+        "online": true
+      }
+    },
+    "/api/v1/openai/models": {
+      "status": 403
+    }
+  },
+  "expect": {
+    "name": "AnythingLLM",
+    "models": [],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

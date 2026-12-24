@@ -1,0 +1,75 @@
+{
+ "engine": "Transformers",
+ "sources": [
+  "https://github.com/huggingface/transformers/blob/main/src/transformers/cli/serving/server.py",
+  "https://github.com/huggingface/transformers/blob/main/src/transformers/cli/serving/model_manager.py",
+  "https://github.com/huggingface/transformers/blob/main/src/transformers/cli/serving/utils.py"
+ ],
+ "port": 8000,
+ "process": "transformers (python, transformers serve)",
+ "note": "never says its own name: owned_by is the organisation of the model ('local' for a folder) and the OpenAPI title is FastAPI's default; its /openapi.json has the unusual paths /load_model and /reset; it lists the whole Hugging Face cache and status.value says loaded or unloaded (a GGUF is 'repo:file.gguf'); no context or quantisation field",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "owned_by": "Qwen",
+      "id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "object": "model",
+      "created": 1766534400,
+      "status": {
+       "value": "unloaded"
+      }
+     },
+     {
+      "owned_by": "Qwen",
+      "id": "Qwen/Qwen3-4B",
+      "object": "model",
+      "created": 1766534400,
+      "status": {
+       "value": "loaded"
+      }
+     }
+    ]
+   }
+  },
+  "/health": {
+   "json": {
+    "status": "ok"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/v1/chat/completions": {},
+     "/v1/completions": {},
+     "/v1/responses": {},
+     "/v1/systemone": {},
+     "/v1/audio/transcriptions": {},
+     "/load_model": {},
+     "/reset": {},
+     "/v1/models": {},
+     "/health": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "Transformers",
+  "models": [
+   "Qwen/Qwen2.5-0.5B-Instruct",
+   "Qwen/Qwen3-4B"
+  ],
+  "loaded": [
+   "Qwen/Qwen3-4B"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

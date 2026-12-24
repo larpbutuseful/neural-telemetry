@@ -19,13 +19,16 @@ from fastapi import FastAPI, Request, Response, WebSocket
 from fastapi.responses import JSONResponse, StreamingResponse
 
 import advisor
+import assistant
 import library
+import machines
 from providers import DATA_DIR, Provider, Registry
 
 DB_PATH = Path(os.environ.get("NEURAL_DB") or DATA_DIR / "telemetry.db")
 PROXY_PORT = int(os.environ.get("NEURAL_PROXY_PORT", "11435"))
 MONITOR_PORT = int(os.environ.get("NEURAL_MONITOR_PORT", "8790"))
 DISCOVER_S, DISK_SCAN_S = 5.0, 60.0
+DISK_CHANGE_S = 15.0  # look again sooner while model files are changing
 # Above this, the prompt came from the server's cache: it was not really read.
 MAX_PREFILL_TPS = 50_000.0
 
@@ -236,6 +239,12 @@ class Gen:
         }
 
 
+def memory(vram_gb: float) -> Dict[str, Any]:
+    ram = psutil.virtual_memory()
+    return {"ram_used_gb": round(ram.used / library.GB, 2), "ram_total_gb": round(ram.total / library.GB, 2),
+            "ram_pct": ram.percent, "vram_total_gb": round(vram_gb, 2)}
+
+
 class TelemetryState:
     def __init__(self) -> None:
         self.started_at: float = time.time()
@@ -245,7 +254,7 @@ class TelemetryState:
         self.session_requests: int = 0
         self.session_gen_s: float = 0.0
         self.session_peak: float = 0.0
-        self.system: Dict[str, Any] = {}
+        self.system: Dict[str, Any] = memory(0.0)
         self.vram_gb: float = 0.0
         self.registry = Registry({PROXY_PORT, MONITOR_PORT})
         self.loaded: List[Dict[str, Any]] = []
@@ -253,6 +262,12 @@ class TelemetryState:
         self.hardware: Dict[str, Any] = {}
         self.disk_free_gb: float = 0.0
         self.disk: List[Dict[str, Any]] = []
+        self.scanned: bool = False
+        self.assistant = assistant.Assistant()
+        self.network = machines.Network()
+        self.cluster = machines.Cluster()
+        self.sensors: Tuple[float, Optional[Dict[str, Any]]] = (float("-inf"), None)  # (when, figures), sent by the window
+        self.machines: List[Dict[str, Any]] = []
         self.engine_live: Optional[Dict[str, Any]] = None
         self._seen_engine_reqs: Set[str] = set()
         self.diagnostics: List[Dict[str, str]] = []
@@ -286,6 +301,10 @@ class TelemetryState:
             "last": self.recent[0] if self.recent else None,
             "system": self.system,
             "hardware": self.hardware,
+            "events": list(self.assistant.events),
+            "assistant": self.assistant.headline,
+            "machines": self.machines,
+            "network": self.network.info(),
         }
 
     def broadcast(self, msg: Dict[str, Any]) -> None:
@@ -327,6 +346,7 @@ class TelemetryState:
         self.session_requests += 1
         self.session_gen_s += rec["duration_s"]
         self.session_peak = max(self.session_peak, rec["peak_tok_per_s"])
+        self.assistant.request(rec)
         t = asyncio.create_task(self._persist(rec))
         self._tasks.add(t)
         t.add_done_callback(self._tasks.discard)
@@ -444,22 +464,45 @@ async def engine_poller(client: httpx.AsyncClient) -> None:
         await asyncio.sleep(0.15 if p else 1.0)
 
 
+def writing_now() -> Dict[str, float]:
+    """{engine url: tok/s}"""
+    now, out = time.perf_counter(), {}
+    for g in state.active.values():
+        p = state.registry.route(g.model, g.endpoint.lstrip("/"))
+        if p:
+            out[p.url] = out.get(p.url, 0.0) + g.live_tps(now)
+    live = next((p for p in state.registry.online.values() if p.kind == "metrics"), None)
+    if live and state.engine_live:
+        out[live.url] = state.engine_live["live_tps"]
+    return out
+
+
+def rebuild_machines() -> None:
+    providers, rates = list(state.registry.online.values()), writing_now()
+    at, sensors = state.sensors
+    me = machines.this_pc(sensors if time.monotonic() - at < machines.SENSORS_S else None, state.hardware, state.system, providers, state.installed,
+                          sum(rates.get(p.url, 0.0) for p in providers if not p.remote))
+    state.network.mine = me
+    state.machines = machines.overview(me, state.network.machines(), providers, rates, state.cluster, state.network.names)
+
+
 def rebuild_models() -> None:
     providers = list(state.registry.online.values())
-    ram = psutil.virtual_memory()
+    state.system = memory(state.vram_gb)
+    ram_gb = state.system["ram_total_gb"]
     last = state.recent[0]["model"] if state.recent else ""
     state.loaded = sorted((m for p in providers for m in p.loaded), key=lambda m: m["name"] != last)  # the one in use first
     installed = library.merge([m for p in providers for m in p.installed], state.disk, {p.name for p in providers})
     for m in installed:
-        m["fit"] = "" if m.get("remote") else library.fit(m["size_gb"], state.vram_gb, ram.total / library.GB)
+        m["fit"] = "" if m.get("remote") else library.fit(m["size_gb"], state.vram_gb, ram_gb)
     state.installed = installed
     if not state.active:
         state.current_model = state.loaded[0]["name"] if state.loaded else "-"
-    state.system = {"ram_used_gb": round(ram.used / library.GB, 2), "ram_total_gb": round(ram.total / library.GB, 2),
-                    "ram_pct": ram.percent, "vram_total_gb": round(state.vram_gb, 2)}
     state.diagnostics = advisor.advise(
         providers, state.loaded, installed, state.model_stats, state.recent[0] if state.recent else None, state.hardware,
-        state.vram_gb, ram.total / library.GB, ram.percent, state.disk_free_gb, state.registry.locked)
+        state.vram_gb, ram_gb, state.system["ram_pct"], state.disk_free_gb, state.registry.locked)
+    rebuild_machines()
+    state.assistant.observe(state.snapshot(), tok_message(), state.registry.locked, state.scanned and bool(state.hardware), time.monotonic())
 
 
 async def hardware_reader() -> None:
@@ -469,12 +512,15 @@ async def hardware_reader() -> None:
 async def disk_scanner() -> None:
     """On its own: a slow disk or a network folder must not hold up the live figures."""
     while True:
+        changing = False
         try:
             state.disk = await asyncio.to_thread(library.scan_disk)
+            changing = state.assistant.files(state.disk)
             state.disk_free_gb = await asyncio.to_thread(advisor.disk_free_gb)
         except Exception as exc:
             print(f"disk scan failed: {exc!r}", file=sys.stderr)
-        await asyncio.sleep(DISK_SCAN_S)
+        state.scanned = True
+        await asyncio.sleep(DISK_CHANGE_S if changing else DISK_SCAN_S)
 
 
 async def exit_with_app() -> None:
@@ -487,6 +533,7 @@ async def exit_with_app() -> None:
 
 
 async def telemetry_poller(client: httpx.AsyncClient) -> None:
+    state.network.load()
     state.vram_gb = await asyncio.to_thread(library.total_vram_gb)
     next_discover = 0.0
     while True:
@@ -549,15 +596,18 @@ class LocalOnly:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     state.recent, state.model_stats = load_db_caches()
+    state.assistant.prime(state.model_stats)
     # no read timeout: a large offloaded model can take long to answer, and the client decides when to give up
     # trust_env=False: a system proxy must never see local traffic
     async with httpx.AsyncClient(timeout=httpx.Timeout(None, connect=5.0), limits=httpx.Limits(), trust_env=False) as client:
         app.state.client = client
         tasks = [asyncio.create_task(c) for c in (telemetry_poller(client), engine_poller(client), hardware_reader(), disk_scanner(),
-                                                      exit_with_app(), tok_broadcaster())]
+                                                      exit_with_app(), tok_broadcaster(), state.cluster.follow(client, state.registry),
+                                                      machines.find_neighbours(state.network, state.registry))]
         yield
         for t in tasks:
             t.cancel()
+        await asyncio.to_thread(state.network.close)
 
 
 app = FastAPI(title="Neural Telemetry", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -616,7 +666,7 @@ def chat_model() -> Optional[Tuple[Provider, Dict[str, Any]]]:
     last = state.recent[0]["model"] if state.recent else ""
     ready = sorted(((p, m) for p in ps for m in p.loaded), key=lambda x: x[1]["name"] != last)
     recent = [(p, m) for r in state.recent for p in ps if p.kind == "openai" for m in p.installed if m["name"] == r["model"]]
-    return next((x for x in ready + recent if not advisor.NOT_CHAT.search(x[1]["name"])), None)
+    return next((x for x in ready + recent if advisor.can_chat(x[1])), None)
 
 
 async def chat(target: Optional[Tuple[Provider, Dict[str, Any]]], messages: List[Dict[str, str]], max_tokens: int, endpoint: str) -> Dict[str, Any]:
@@ -671,23 +721,54 @@ async def monitor_benchmark() -> JSONResponse:
 
 @app.post("/api/monitor/ask")
 async def monitor_ask(req: Request) -> JSONResponse:
-    """Answers a question about this PC with the model in memory. Nothing leaves the machine."""
+    """Answers a question about this PC with the model in memory, or from the facts alone. Nothing leaves the machine."""
     try:
         body = await req.json()
-        question, live = str(body["question"]).strip()[:2000], str(body.get("live") or "")
+        question, live, past = str(body["question"]).strip()[:2000], str(body.get("live") or "")[:4000], body.get("history")
     except (ValueError, KeyError, TypeError):
         question = ""
     if not question:
         return JSONResponse({"error": "Write a question first"}, status_code=400)
-    target = chat_model()
-    ctx = (target[1].get("context_length") if target else 0) or 8192
-    out = await chat(target, [{"role": "system", "content": advisor.briefing(state.snapshot(), live, ctx < 8192)}, {"role": "user", "content": question}],
-                     min(1500, ctx // 4), "ask")
-    if "error" in out:
-        return JSONResponse({"error": out["error"]}, status_code=out["status"])
-    # some servers send the reasoning inline
-    text = out["text"].split("</think>")[-1].strip()
-    return JSONResponse({"answer": text or "The model used all its tokens for reasoning. Try a shorter question.", "model": out["rec"]["model"]})
+    target, snap, tok = chat_model(), state.snapshot(), tok_message()
+    if target:
+        ctx = target[1].get("context_length") or 8192
+        max_tokens = min(1500, ctx // 4)
+        system = advisor.briefing(snap, live, assistant.facts(question, snap, live, assistant.language(question)), ctx < 8192)
+        room = (ctx - max_tokens) * 3 - len(system) - len(question)  # about 3 characters per token
+        out = await chat(target, [{"role": "system", "content": system}, *assistant.history(past, room), {"role": "user", "content": question}], max_tokens, "ask")
+        # some servers send the reasoning inline; an empty answer means it used all its tokens for reasoning
+        text = out.get("text", "").split("</think>")[-1].strip()
+        if text:
+            return JSONResponse({"answer": text, "model": out["rec"]["model"]})
+    return JSONResponse({"answer": assistant.answer(question, snap, tok, live, failed=bool(target)), "model": "built-in"})
+
+
+@app.post("/api/monitor/network")
+async def monitor_network(req: Request) -> JSONResponse:
+    """Turns MY NETWORK on or off."""
+    try:
+        body = await req.json()
+        enabled, code = body["enabled"], body.get("code") or ""
+    except (ValueError, KeyError, TypeError, AttributeError):
+        enabled = code = None
+    if not isinstance(enabled, bool) or not isinstance(code, str):
+        return JSONResponse({"error": "Send {\"enabled\": true or false} and, if you have one, the \"code\" of your other PC"}, status_code=400)
+    error = await asyncio.to_thread(state.network.set, enabled, code.strip()[:100])
+    if error:
+        return JSONResponse({"error": error}, status_code=400)
+    rebuild_machines()
+    state.broadcast(state.snapshot())
+    return JSONResponse({"ok": True, "network": state.network.info()})
+
+
+@app.post("/api/monitor/sensors")
+async def monitor_sensors(req: Request) -> JSONResponse:
+    """The window reads the GPU drivers and sends the figures about once per second."""
+    try:
+        state.sensors = (time.monotonic(), machines.clean_sensors(await req.json()))
+    except (ValueError, RecursionError):
+        return JSONResponse({"error": "Not valid JSON"}, status_code=400)
+    return JSONResponse({"ok": True})
 
 
 @app.websocket("/ws")

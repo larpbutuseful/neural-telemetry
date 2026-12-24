@@ -1,0 +1,118 @@
+{
+ "engine": "oMLX",
+ "sources": [
+  "https://github.com/jundot/omlx/blob/main/omlx/server.py",
+  "https://github.com/jundot/omlx/blob/main/omlx/engine_pool.py",
+  "https://github.com/jundot/omlx/blob/main/omlx/api/openai_models.py"
+ ],
+ "port": 8000,
+ "process": "omlx serve",
+ "note": "Mac only. owned_by 'omlx', title 'oMLX API'. /v1/models lists every model on disk, loaded or not; the loaded ones are 'loaded': true in /v1/models/status, which needs the key when one is set. /health is open and gives only counts and the default model.",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "Qwen3-8B-4bit",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "omlx",
+      "model_type": "llm",
+      "max_model_len": 40960
+     },
+     {
+      "id": "gemma-3-4b-it-8bit",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "omlx",
+      "model_type": "llm",
+      "max_model_len": 131072
+     }
+    ]
+   }
+  },
+  "/v1/models/status": {
+   "json": {
+    "final_ceiling": 0,
+    "current_model_memory": 4400000000,
+    "model_count": 2,
+    "loaded_count": 1,
+    "models": [
+     {
+      "id": "Qwen3-8B-4bit",
+      "model_path": "/models/Qwen3-8B-4bit",
+      "loaded": true,
+      "is_loading": false,
+      "estimated_size": 4500000000,
+      "actual_size": 4400000000,
+      "pinned": false,
+      "engine_type": "batched",
+      "model_type": "llm",
+      "config_model_type": "qwen3",
+      "model_context_length": 40960,
+      "max_context_window": 40960,
+      "max_tokens": 32768
+     },
+     {
+      "id": "gemma-3-4b-it-8bit",
+      "model_path": "/models/gemma-3-4b-it-8bit",
+      "loaded": false,
+      "is_loading": false,
+      "estimated_size": 4500000000,
+      "actual_size": null,
+      "pinned": false,
+      "engine_type": "batched",
+      "model_type": "llm",
+      "config_model_type": "qwen3",
+      "model_context_length": 131072,
+      "max_context_window": 131072,
+      "max_tokens": 32768
+     }
+    ]
+   }
+  },
+  "/health": {
+   "json": {
+    "status": "healthy",
+    "default_model": "Qwen3-8B-4bit",
+    "engine_pool": {
+     "model_count": 2,
+     "loaded_count": 1,
+     "final_ceiling": 0,
+     "current_model_memory": 4400000000
+    },
+    "mcp": null,
+    "pid": 4321
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "oMLX API",
+     "version": "0.8.9"
+    },
+    "paths": {
+     "/health": {},
+     "/api/status": {},
+     "/v1/models": {},
+     "/v1/models/status": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "oMLX",
+  "models": [
+   "Qwen3-8B-4bit",
+   "gemma-3-4b-it-8bit"
+  ],
+  "loaded": [
+   "Qwen3-8B-4bit"
+  ],
+  "quant": "",
+  "context": 40960
+ }
+}

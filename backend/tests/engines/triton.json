@@ -1,0 +1,48 @@
+{
+ "engine": "Triton Inference Server",
+ "sources": [
+  "https://github.com/triton-inference-server/core/blob/main/src/tritonserver.cc",
+  "https://github.com/triton-inference-server/core/blob/main/src/server.cc",
+  "https://github.com/triton-inference-server/server/blob/main/src/command_line_parser.h",
+  "https://github.com/kserve/kserve/blob/master/docs/predict-api/v2/required_api.md"
+ ],
+ "port": 8000,
+ "process": "tritonserver",
+ "note": "No /v1/models. GET /v2 gives name (the --id option, default 'triton'), version and extensions. The model list is POST only (/v2/repository/index), so a GET-only monitor cannot list models. Metrics (nv_inference_*) are on port 8002, not here.",
+ "routes": {
+  "/v2": {
+   "json": {
+    "name": "triton",
+    "version": "2.60.0",
+    "extensions": [
+     "classification",
+     "sequence",
+     "model_repository",
+     "model_repository(unload_dependents)",
+     "schedule_policy",
+     "model_configuration",
+     "system_shared_memory",
+     "cuda_shared_memory",
+     "binary_tensor_data",
+     "parameters",
+     "statistics",
+     "trace",
+     "logging"
+    ]
+   }
+  },
+  "/v2/health/live": {
+   "text": ""
+  },
+  "/v2/health/ready": {
+   "text": ""
+  }
+ },
+ "expect": {
+  "name": "Triton Inference Server",
+  "models": [],
+  "loaded": [],
+  "quant": "",
+  "context": 0
+ }
+}

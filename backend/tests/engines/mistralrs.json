@@ -1,0 +1,67 @@
+{
+ "engine": "mistral.rs",
+ "sources": [
+  "https://github.com/EricLBuehler/mistral.rs/blob/master/mistralrs-server-core/src/handlers.rs",
+  "https://github.com/EricLBuehler/mistral.rs/blob/master/mistralrs-server-core/src/openai.rs",
+  "https://github.com/EricLBuehler/mistral.rs/blob/master/mistralrs-server-core/src/openapi_doc.rs"
+ ],
+ "port": 1234,
+ "process": "mistralrs",
+ "note": "shares port 1234 with LM Studio; owned_by is only 'local', the name is the title 'Mistral.rs' in /api-doc/openapi.json (not /openapi.json); the first row 'default' is an alias of the default model, not a model; status is a plain string: loaded, unloaded or reloading",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "default",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "local",
+      "root": "default",
+      "max_model_len": 40960
+     },
+     {
+      "id": "Qwen/Qwen3-4B",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "local",
+      "root": "Qwen/Qwen3-4B",
+      "status": "loaded",
+      "max_model_len": 40960
+     }
+    ]
+   }
+  },
+  "/health": {
+   "text": "OK"
+  },
+  "/api-doc/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "Mistral.rs",
+     "version": "0.8.0"
+    },
+    "paths": {
+     "/health": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/re_isq": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "mistral.rs",
+  "models": [
+   "default",
+   "Qwen/Qwen3-4B"
+  ],
+  "loaded": [
+   "Qwen/Qwen3-4B"
+  ],
+  "quant": "",
+  "context": 40960
+ }
+}

@@ -132,12 +132,45 @@ public sealed class InstalledModel
     public string Fit { get; set; } = "";
     public string Provider { get; set; } = "";   // provider name, or where the file was found when no server owns it
     public bool CanManage { get; set; }          // load/unload supported
+    public string Format { get; set; } = "";     // "GGUF", "SAFETENSORS", "ONNX"... "" when not known
+    public string Task { get; set; } = "";       // chat, embedding, rerank, vision, audio, image. "" when not known
+    public int ContextMax { get; set; }          // longest context the model was made for, 0 when not known
 }
 
 /// <summary>One physical GPU. Metrics the driver does not expose are NaN.</summary>
 public sealed record GpuInfo(string Name, string Vendor, double VramUsedGb, double VramTotalGb, double Utilization, double TempC, double PowerW, bool Monitored);
 
 public sealed class GpuProc { public int Pid { get; set; } public string Name { get; set; } = ""; public double VramMb { get; set; } }
+public sealed class MachineGpu { public string Name { get; set; } = ""; public double VramUsedGb { get; set; } public double VramTotalGb { get; set; } public double Load { get; set; } = -1; public double TempC { get; set; } = -1; }
+
+/// <summary>A PC on the user's network, this one included. Figures it does not share are -1 (0 for memory sizes).</summary>
+public sealed class MachineInfo
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Address { get; set; } = "";
+    public bool Self { get; set; }
+    public bool Online { get; set; }
+    public string Source { get; set; } = "";      // "app" = runs this program and shares its figures, "engine" = only its LLM server is visible, "worker" = lends its hardware to an engine here
+    public string Cpu { get; set; } = "";
+    public double CpuPct { get; set; } = -1;
+    public double RamUsedGb { get; set; }
+    public double RamTotalGb { get; set; }
+    public List<MachineGpu> Gpus { get; set; } = new();
+    public List<string> Engines { get; set; } = new();
+    public List<string> Models { get; set; } = new();   // in memory
+    public int Installed { get; set; }                  // models available
+    public double Tps { get; set; }                     // tok/s being written right now
+    public double LatencyMs { get; set; } = -1;
+}
+
+/// <summary>"MY NETWORK": off until the user turns it on. PCs with the same code see each other.</summary>
+public sealed class NetworkInfo { public bool Enabled { get; set; } public string Code { get; set; } = ""; public string Problem { get; set; } = ""; }
+
+/// <summary>The most useful sentence right now, chosen by the backend.</summary>
+public sealed class AssistantLine { public string Headline { get; set; } = ""; public string Detail { get; set; } = ""; public string Level { get; set; } = "ok"; }
+/// <summary>Something the assistant noticed by itself. Newest first in the state.</summary>
+public sealed class AgentEvent { public long Id { get; set; } public double Ts { get; set; } public string Level { get; set; } = "info"; public string Title { get; set; } = ""; public string Detail { get; set; } = ""; }
 public sealed class Diagnostic { public string Level { get; set; } = "ok"; public string Title { get; set; } = ""; public string Detail { get; set; } = ""; }
 
 public sealed class GenRecord
@@ -186,6 +219,10 @@ public sealed class BackendState
     public List<LoadedModel> LoadedModels { get; set; } = new();
     public List<InstalledModel> InstalledModels { get; set; } = new();
     public List<Diagnostic> Diagnostics { get; set; } = new();
+    public AssistantLine Assistant { get; set; } = new();
+    public List<MachineInfo> Machines { get; set; } = new();   // this PC first
+    public NetworkInfo Network { get; set; } = new();
+    public List<AgentEvent> Events { get; set; } = new();
     public List<GenRecord> Recent { get; set; } = new();
     public List<ModelStat> ModelStats { get; set; } = new();
     public SessionStats Session { get; set; } = new();

@@ -1,0 +1,144 @@
+{
+  "engine": "llama.cpp",
+  "sources": [
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-models.cpp"
+  ],
+  "port": 8080,
+  "process": "llama-server.exe",
+  "note": "Router mode (started without a model): /props says role 'router' and model_path 'none'. Each row has status.value: loaded, loading, unloaded, sleeping, downloading, incomplete. A loaded row also carries meta. context_length is given for models that are not loaded too, so it is not a sign of 'loaded'.",
+  "routes": {
+    "/health": {
+      "json": {
+        "status": "ok"
+      }
+    },
+    "/v1/models": {
+      "json": {
+        "data": [
+          {
+            "id": "ggml-org/gemma-3-4b-it-GGUF:Q4_K_M",
+            "aliases": [],
+            "tags": [],
+            "object": "model",
+            "owned_by": "llamacpp",
+            "created": 1735142223,
+            "status": {
+              "value": "loaded",
+              "args": [
+                "llama-server",
+                "-ctx",
+                "4096"
+              ]
+            },
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "source": "cache",
+            "can_remove": true,
+            "context_length": 4096,
+            "meta": {
+              "vocab_type": 1,
+              "n_vocab": 262144,
+              "n_ctx": 4096,
+              "n_ctx_train": 131072,
+              "n_embd": 2560,
+              "n_params": 3880099328,
+              "size": 2489757856,
+              "ftype": "Q4_K - Medium"
+            }
+          },
+          {
+            "id": "ggml-org/Qwen3-8B-GGUF:Q8_0",
+            "aliases": [],
+            "tags": [],
+            "object": "model",
+            "owned_by": "llamacpp",
+            "created": 1735142223,
+            "status": {
+              "value": "unloaded",
+              "args": [
+                "llama-server",
+                "-ctx",
+                "4096"
+              ]
+            },
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "source": "cache",
+            "can_remove": true,
+            "context_length": 4096
+          },
+          {
+            "id": "ggml-org/embeddinggemma-300M-GGUF:Q8_0",
+            "aliases": [],
+            "tags": [],
+            "object": "model",
+            "owned_by": "llamacpp",
+            "created": 1735142223,
+            "status": {
+              "value": "sleeping",
+              "args": [
+                "llama-server",
+                "-ctx",
+                "4096"
+              ]
+            },
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "source": "cache",
+            "can_remove": true,
+            "context_length": 2048
+          }
+        ],
+        "object": "list"
+      }
+    },
+    "/props": {
+      "json": {
+        "role": "router",
+        "max_instances": 4,
+        "models_autoload": true,
+        "model_alias": "llama-server",
+        "model_path": "none",
+        "default_generation_settings": {
+          "params": null,
+          "n_ctx": 0
+        },
+        "ui_settings": {},
+        "build_info": "b6000-0a1b2c3d",
+        "cors_proxy_enabled": false
+      }
+    }
+  },
+  "expect": {
+    "name": "llama.cpp",
+    "models": [
+      "ggml-org/gemma-3-4b-it-GGUF:Q4_K_M",
+      "ggml-org/Qwen3-8B-GGUF:Q8_0",
+      "ggml-org/embeddinggemma-300M-GGUF:Q8_0"
+    ],
+    "loaded": [
+      "ggml-org/gemma-3-4b-it-GGUF:Q4_K_M"
+    ],
+    "quant": "Q4_K_M",
+    "context": 4096
+  }
+}

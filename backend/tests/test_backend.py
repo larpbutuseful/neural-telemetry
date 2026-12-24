@@ -49,7 +49,7 @@ def client_for(routes):
 def detect(routes):
     async def go():
         async with client_for(routes) as c:
-            p = await identify(c, URL, "Jan")
+            p = await identify(c, URL, "")
             if p:
                 assert await refresh(c, p)
             return p
@@ -128,11 +128,11 @@ def test_one_odd_or_busy_server_does_not_hide_the_others(monkeypatch):
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
             reg = Registry(set())
             await reg.discover(c)
-            assert list(reg.online) == ["http://127.0.0.1:2"] and reg.locked == ["http://127.0.0.1:3"]
+            assert sorted(reg.online) == ["http://127.0.0.1:1", "http://127.0.0.1:2"] and reg.locked == ["http://127.0.0.1:3"]
             calls["busy"] = True
             reg.online["http://127.0.0.1:2"].next_refresh = 0
             await reg.refresh(c)
-            assert reg.online
+            assert "http://127.0.0.1:2" in reg.online
     asyncio.run(go())
 
 
@@ -196,8 +196,7 @@ def test_fit_adapts_to_the_pc():
 def test_disk_scan(tmp_path, monkeypatch):
     for n in ("big-70B-Q4_K_M-00001-of-00002.gguf", "big-70B-Q4_K_M-00002-of-00002.gguf", "mmproj-x.gguf", "note.txt"):
         (tmp_path / n).write_bytes(b"x" * 1000)
-    found = list(library._gguf_files("Test", tmp_path))
-    assert [(m["name"], m["quant"], m["params"]) for m in found] == [("big-70B-Q4_K_M", "Q4_K_M", "70B")]
+    assert not list(library._walk("Test", tmp_path, set()))  # no GGUF header: a download that has just begun
     manifest = tmp_path / "manifests" / "registry.ollama.ai" / "library" / "qwen3" / "14b"
     manifest.parent.mkdir(parents=True)
     manifest.write_text(json.dumps({"layers": [{"mediaType": "application/vnd.ollama.image.model", "size": GB}]}))
@@ -211,7 +210,7 @@ def test_hugging_face_safetensors(tmp_path):
     (snap / "config.json").write_text("{}")
     for i in (1, 2):
         (snap / f"model-{i}.safetensors").write_bytes(b"x" * 1000)
-    assert [m["name"] for m in library._hf_models(tmp_path)] == ["org/Big-7B"]
+    assert not list(library._walk("Hugging Face", tmp_path, set()))  # no headers and an empty config: see test_library for real ones
 
 
 def test_merge():
@@ -323,7 +322,7 @@ def test_ask_answers_from_live_data(web):
     assert json.loads(web.seen[-1].content)["options"]["num_ctx"] == 16384
     assert r.json() == {"answer": "ok", "model": "a:latest"}
     system = json.loads(web.seen[-1].content)["messages"][0]["content"]
-    assert "GPU 60C" in system and '"servers": ["ollama", "vllm"]' in system
+    assert "GPU 60C" in system and '"name": "ollama"' in system and '"kind": "vllm"' in system
     assert web.post("/api/monitor/ask", json={"question": " "}).status_code == 400
     assert web.post("/api/monitor/ask", json=[1]).status_code == 400
 

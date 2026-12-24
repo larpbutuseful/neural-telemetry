@@ -1,0 +1,51 @@
+{
+ "engine": "OpenVINO Model Server",
+ "sources": [
+  "https://github.com/openvinotoolkit/model_server/blob/main/docs/llm/quickstart.md",
+  "https://github.com/openvinotoolkit/model_server/blob/main/src/http_rest_api_handler.cpp"
+ ],
+ "port": 8000,
+ "process": "ovms",
+ "note": "owned_by is 'OVMS' (capitals); runs natively on Windows as ovms.exe; the REST port has no default, the docs use 8000; it lists only the models that are being served; the quantisation is only in the name; no /health, /version or /openapi.json; /metrics (ovms_ prefix) only with --metrics_enable",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "data": [
+     {
+      "id": "OpenVINO/Qwen3-8B-int4-ov",
+      "object": "model",
+      "created": 1784334119,
+      "owned_by": "OVMS",
+      "max_model_len": 40960
+     }
+    ],
+    "object": "list"
+   }
+  },
+  "/v3/models": {
+   "json": {
+    "data": [
+     {
+      "id": "OpenVINO/Qwen3-8B-int4-ov",
+      "object": "model",
+      "created": 1784334119,
+      "owned_by": "OVMS",
+      "max_model_len": 40960
+     }
+    ],
+    "object": "list"
+   }
+  }
+ },
+ "expect": {
+  "name": "OpenVINO Model Server",
+  "models": [
+   "OpenVINO/Qwen3-8B-int4-ov"
+  ],
+  "loaded": [
+   "OpenVINO/Qwen3-8B-int4-ov"
+  ],
+  "quant": "INT4",
+  "context": 40960
+ }
+}

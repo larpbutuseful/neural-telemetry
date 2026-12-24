@@ -1,0 +1,74 @@
+{
+ "engine": "DeepSpeed-MII",
+ "sources": [
+  "https://github.com/deepspeedai/DeepSpeed-MII/blob/main/mii/entrypoints/openai_api_server.py",
+  "https://github.com/deepspeedai/DeepSpeed-MII/blob/main/mii/entrypoints/data_models.py"
+ ],
+ "port": 8000,
+ "process": "python -m mii.entrypoints.openai_api_server",
+ "note": "owned_by is 'deepspeed-mii'; no context, quantisation or version; its other server (mii.entrypoints.api_server) has only /generate and /health and never names itself",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "mistralai/Mistral-7B-Instruct-v0.3",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "deepspeed-mii",
+      "root": "mistralai/Mistral-7B-Instruct-v0.3",
+      "parent": null,
+      "permission": [
+       {
+        "id": "modelperm-3kTMd9xQvR7nLwYbHs2JpZ",
+        "object": "model_permission",
+        "created": 1766534400,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": true,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/v1/completions": {},
+     "/health": {}
+    }
+   }
+  },
+  "/health": {
+   "json": {
+    "status": "ok"
+   }
+  }
+ },
+ "expect": {
+  "name": "DeepSpeed-MII",
+  "models": [
+   "mistralai/Mistral-7B-Instruct-v0.3"
+  ],
+  "loaded": [
+   "mistralai/Mistral-7B-Instruct-v0.3"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

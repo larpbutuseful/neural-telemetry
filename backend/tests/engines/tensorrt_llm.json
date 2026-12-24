@@ -1,0 +1,86 @@
+{
+ "engine": "TensorRT-LLM",
+ "sources": [
+  "https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/openai_protocol/models.py",
+  "https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/api/ops/system/api_router.py",
+  "https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/commands/trtllm-serve/trtllm-serve.rst"
+ ],
+ "port": 8000,
+ "process": "trtllm-serve (python, Linux or Docker)",
+ "note": "owned_by is 'tensorrt_llm'; /metrics is a JSON LIST of iteration statistics, not Prometheus, and reading it removes them, so do not poll it; no context and no quantisation reported",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "Qwen/Qwen3-8B",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "tensorrt_llm",
+      "metadata": {
+       "speculative_config": null
+      }
+     }
+    ]
+   }
+  },
+  "/health": {
+   "text": ""
+  },
+  "/version": {
+   "json": {
+    "version": "1.2.0"
+   }
+  },
+  "/metrics": {
+   "json": [
+    {
+     "gpuMemUsage": 76665782272,
+     "iter": 154,
+     "iterLatencyMS": 7.00688362121582,
+     "kvCacheStats": {
+      "allocNewBlocks": 3126,
+      "allocTotalBlocks": 3126,
+      "cacheHitRate": 0.00128,
+      "freeNumBlocks": 101253,
+      "maxNumBlocks": 101256,
+      "missedBlocks": 3121,
+      "reusedBlocks": 4,
+      "tokensPerBlock": 32,
+      "usedNumBlocks": 3
+     },
+     "numActiveRequests": 1
+    }
+   ]
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/version": {},
+     "/metrics": {},
+     "/server_info": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "TensorRT-LLM",
+  "models": [
+   "Qwen/Qwen3-8B"
+  ],
+  "loaded": [
+   "Qwen/Qwen3-8B"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

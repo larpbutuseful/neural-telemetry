@@ -1,0 +1,49 @@
+{
+  "engine": "llama-cpp-python",
+  "sources": [
+    "https://github.com/abetlen/llama-cpp-python/blob/main/llama_cpp/server/app.py",
+    "https://github.com/abetlen/llama-cpp-python/blob/main/llama_cpp/server/settings.py"
+  ],
+  "port": 8000,
+  "process": "python.exe",
+  "note": "owned_by is 'me'; the OpenAPI title '🦙 llama.cpp Python API' starts with an emoji. With a config file it lists several models but keeps only one in memory and does not say which. No health, context, quantisation or VRAM.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "models/Llama-3.2-3B-Instruct-Q6_K.gguf",
+            "object": "model",
+            "owned_by": "me",
+            "permissions": []
+          }
+        ]
+      }
+    },
+    "/openapi.json": {
+      "json": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "🦙 llama.cpp Python API",
+          "version": "0.3.16"
+        },
+        "paths": {
+          "/v1/models": {},
+          "/v1/chat/completions": {}
+        }
+      }
+    }
+  },
+  "expect": {
+    "name": "llama-cpp-python",
+    "models": [
+      "models/Llama-3.2-3B-Instruct-Q6_K.gguf"
+    ],
+    "loaded": [
+      "models/Llama-3.2-3B-Instruct-Q6_K.gguf"
+    ],
+    "quant": "Q6_K",
+    "context": 0
+  }
+}

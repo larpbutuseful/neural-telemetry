@@ -1,0 +1,76 @@
+{
+  "engine": "ComfyUI",
+  "sources": [
+    "https://github.com/comfyanonymous/ComfyUI/blob/master/server.py",
+    "https://github.com/comfyanonymous/ComfyUI/blob/master/comfy/cli_args.py"
+  ],
+  "port": 8188,
+  "process": "python.exe",
+  "note": "An image engine with no OpenAI API. /system_stats has system.comfyui_version and, per device, vram_total, vram_free and torch_vram_total (what ComfyUI itself reserved). It never says which model is in memory; /models lists folder names, not models. /queue tells if it is working. The desktop app may use another port.",
+  "routes": {
+    "/system_stats": {
+      "json": {
+        "system": {
+          "os": "win32",
+          "ram_total": 68451041280,
+          "ram_free": 41231686656,
+          "comfyui_version": "0.8.1",
+          "required_frontend_version": "1.36.0",
+          "installed_templates_version": "0.7.0",
+          "required_templates_version": "0.7.0",
+          "comfy_package_versions": [],
+          "python_version": "3.12.10 (main)",
+          "pytorch_version": "2.9.1+cu128",
+          "embedded_python": true,
+          "argv": [
+            "ComfyUI\\main.py",
+            "--windows-standalone-build"
+          ]
+        },
+        "devices": [
+          {
+            "name": "cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync",
+            "type": "cuda",
+            "index": 0,
+            "vram_total": 25756696576,
+            "vram_free": 12884901888,
+            "torch_vram_total": 10737418240,
+            "torch_vram_free": 104857600
+          }
+        ]
+      }
+    },
+    "/models": {
+      "json": [
+        "checkpoints",
+        "loras",
+        "vae",
+        "text_encoders",
+        "diffusion_models",
+        "clip_vision",
+        "controlnet",
+        "upscale_models"
+      ]
+    },
+    "/queue": {
+      "json": {
+        "queue_running": [],
+        "queue_pending": []
+      }
+    },
+    "/prompt": {
+      "json": {
+        "exec_info": {
+          "queue_remaining": 0
+        }
+      }
+    }
+  },
+  "expect": {
+    "name": "ComfyUI",
+    "models": [],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

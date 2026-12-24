@@ -18,6 +18,8 @@ public sealed class TelemetryHub : ITelemetryHub
     private volatile BackendState _state = new();
     private volatile TokTick? _liveGen;
     private double _lastTokAt = double.NegativeInfinity;
+    private Timer? _sensors;
+    private int _sharing;
     private double _tpsSmooth, _lastSampleT = double.NaN;
 
     public event Action<BackendState>? BackendStateChanged;
@@ -64,6 +66,23 @@ public sealed class TelemetryHub : ITelemetryHub
         if (Interlocked.Exchange(ref _started, 1) != 0) return;
         _sampler.Start();
         _backend.Start();
+        _sensors = new Timer(_ => ShareSensors(), null, 2000, 1000);
+    }
+
+    /// <summary>The backend cannot read the GPU sensors: it needs them for the list of machines and, if the user turned it on, for their other PCs.</summary>
+    private async void ShareSensors()
+    {
+        if (!_backend.Connected || Interlocked.Exchange(ref _sharing, 1) != 0) return;
+        try
+        {
+            static double Known(double v) => double.IsFinite(v) ? Math.Round(v, 2) : -1;
+            await PostActionAsync("/api/monitor/sensors", new
+            {
+                cpu = CpuName, cpu_pct = Known(_latestHw?.CpuPct ?? double.NaN),
+                gpus = Gpus.Select(g => new { name = g.Name, vram_used_gb = Math.Max(0, Known(g.VramUsedGb)), vram_total_gb = Math.Max(0, Known(g.VramTotalGb)), load = Known(g.Utilization), temp_c = Known(g.TempC) }),
+            });
+        }
+        finally { Volatile.Write(ref _sharing, 0); }
     }
 
     public Task<(bool ok, string message)> PostActionAsync(string path, object payload) => BackendClient.PostActionAsync(path, payload);
@@ -106,6 +125,7 @@ public sealed class TelemetryHub : ITelemetryHub
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _sensors?.Dispose();
         _backend.Dispose();
         _sampler.Dispose();
     }

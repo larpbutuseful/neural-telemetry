@@ -1,0 +1,103 @@
+{
+ "engine": "Sonar",
+ "sources": [
+  "https://github.com/dphnAI/sonar/blob/main/sonar/entrypoints/serve/engine/protocol.py",
+  "https://github.com/dphnAI/sonar/blob/main/sonar/entrypoints/openai/kobold/api_router.py"
+ ],
+ "port": 2242,
+ "process": "python (sonar serve), in WSL or Docker",
+ "note": "the new name of Aphrodite Engine; imitates KoboldCpp on /api/extra/version, so owned_by 'sonar' must be read first; metrics prefix sonar:; no quantisation field",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "sonar",
+      "root": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "parent": null,
+      "max_model_len": 131072,
+      "permission": [
+       {
+        "id": "modelperm-0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+        "object": "model_permission",
+        "created": 1766534400,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": false,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/api/v1/model": {
+   "json": {
+    "result": "sonar/NousResearch/Hermes-3-Llama-3.1-8B"
+   }
+  },
+  "/api/v1/info/version": {
+   "json": {
+    "result": "1.2.4"
+   }
+  },
+  "/api/extra/version": {
+   "json": {
+    "result": "KoboldCpp",
+    "version": "1.63"
+   }
+  },
+  "/api/extra/true_max_context_length": {
+   "json": {
+    "value": 131072
+   }
+  },
+  "/health": {
+   "text": ""
+  },
+  "/version": {
+   "json": {
+    "version": "0.26.0"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/version": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/api/extra/version": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# HELP sonar:num_requests_running Number of requests in model execution batches.\n# TYPE sonar:num_requests_running gauge\nsonar:num_requests_running{engine=\"0\",model_name=\"NousResearch/Hermes-3-Llama-3.1-8B\"} 0.0\n"
+  }
+ },
+ "expect": {
+  "name": "Sonar",
+  "models": [
+   "NousResearch/Hermes-3-Llama-3.1-8B"
+  ],
+  "loaded": [
+   "NousResearch/Hermes-3-Llama-3.1-8B"
+  ],
+  "quant": "",
+  "context": 131072
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "engine": "SGLang",
+ "sources": [
+  "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/entrypoints/http_server.py",
+  "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/entrypoints/openai/protocol.py",
+  "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/entrypoints/ollama/serving.py"
+ ],
+ "port": 30000,
+ "process": "python (sglang serve or python -m sglang.launch_server), usually in WSL or Docker",
+ "note": "owned_by is 'sglang' and / says 'SGLang is running'; it also answers Ollama's /api/tags (details.format 'sglang') but not /api/version, so it must not be taken for Ollama; /server_info (abridged here) has quantization, null when the model file decides; /metrics (sglang: prefix) exists only with --enable-metrics",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "Qwen/Qwen3-8B",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "sglang",
+      "root": "Qwen/Qwen3-8B",
+      "parent": null,
+      "max_model_len": 40960
+     }
+    ]
+   }
+  },
+  "/": {
+   "json": "SGLang is running"
+  },
+  "/health": {
+   "text": ""
+  },
+  "/ping": {
+   "text": ""
+  },
+  "/model_info": {
+   "json": {
+    "model_path": "Qwen/Qwen3-8B",
+    "served_model_name": "Qwen/Qwen3-8B",
+    "tokenizer_path": "Qwen/Qwen3-8B",
+    "is_generation": true,
+    "preferred_sampling_params": {},
+    "weight_version": "default",
+    "load_format": "auto",
+    "reasoning_parser": null,
+    "tool_call_parser": null,
+    "disaggregation_mode": "null",
+    "has_image_understanding": false,
+    "has_audio_understanding": false,
+    "model_type": "qwen3",
+    "architectures": [
+     "Qwen3ForCausalLM"
+    ]
+   }
+  },
+  "/server_info": {
+   "json": {
+    "model_path": "Qwen/Qwen3-8B",
+    "served_model_name": "Qwen/Qwen3-8B",
+    "host": "127.0.0.1",
+    "port": 30000,
+    "dtype": "auto",
+    "quantization": null,
+    "context_length": null,
+    "version": "0.5.5",
+    "frontend": "python"
+   }
+  },
+  "/api/tags": {
+   "json": {
+    "models": [
+     {
+      "name": "Qwen/Qwen3-8B",
+      "model": "Qwen/Qwen3-8B",
+      "modified_at": "2026-01-01T00:00:00Z",
+      "size": 0,
+      "digest": "sha256:sglang0000000000000000000000000000000000000000000000000000000000",
+      "details": {
+       "format": "sglang",
+       "family": "Qwen3-8B",
+       "parameter_size": "unknown"
+      }
+     }
+    ]
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/model_info": {},
+     "/server_info": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/api/chat": {},
+     "/api/tags": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# HELP sglang:num_running_reqs The number of running requests.\n# TYPE sglang:num_running_reqs gauge\nsglang:num_running_reqs{engine_type=\"unified\",model_name=\"Qwen/Qwen3-8B\"} 0.0\n# HELP sglang:num_queue_reqs The number of requests in the waiting queue.\n# TYPE sglang:num_queue_reqs gauge\nsglang:num_queue_reqs{engine_type=\"unified\",model_name=\"Qwen/Qwen3-8B\"} 0.0\n"
+  }
+ },
+ "expect": {
+  "name": "SGLang",
+  "models": [
+   "Qwen/Qwen3-8B"
+  ],
+  "loaded": [
+   "Qwen/Qwen3-8B"
+  ],
+  "quant": "",
+  "context": 40960
+ }
+}

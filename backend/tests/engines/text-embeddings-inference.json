@@ -1,0 +1,76 @@
+{
+ "engine": "Text Embeddings Inference",
+ "sources": [
+  "https://github.com/huggingface/text-embeddings-inference/blob/main/router/src/http/server.rs",
+  "https://github.com/huggingface/text-embeddings-inference/blob/main/router/src/lib.rs"
+ ],
+ "port": 3000,
+ "process": "text-embeddings-router (Docker listens on 80, the docs publish it on 8080)",
+ "note": "no /v1/models at all: only /info lists the model, with model_dtype and model_type ('embedding', 'reranker' or 'classifier' as the key); the engine is named only by the title in /api-doc/openapi.json and by the te_ prefix in /metrics, which can be empty until the first request",
+ "routes": {
+  "/health": {
+   "text": ""
+  },
+  "/": {
+   "text": ""
+  },
+  "/ping": {
+   "text": ""
+  },
+  "/info": {
+   "json": {
+    "model_id": "BAAI/bge-base-en-v1.5",
+    "model_sha": "fca14538aa9956a46526bd1d0d11d69e19b5a101",
+    "model_dtype": "float16",
+    "served_model_name": "BAAI/bge-base-en-v1.5",
+    "model_type": {
+     "embedding": {
+      "pooling": "cls"
+     }
+    },
+    "max_concurrent_requests": 512,
+    "max_input_length": 512,
+    "max_batch_tokens": 16384,
+    "max_batch_requests": null,
+    "max_client_batch_size": 32,
+    "auto_truncate": true,
+    "tokenization_workers": 4,
+    "version": "1.10.1",
+    "sha": null,
+    "docker_label": null
+   }
+  },
+  "/api-doc/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "Text Embeddings Inference",
+     "version": "1.10.1"
+    },
+    "paths": {
+     "/info": {},
+     "/health": {},
+     "/embed": {},
+     "/rerank": {},
+     "/predict": {},
+     "/metrics": {},
+     "/v1/embeddings": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# TYPE te_request_count counter\nte_request_count{method=\"single\"} 1\n"
+  }
+ },
+ "expect": {
+  "name": "Text Embeddings Inference",
+  "models": [
+   "BAAI/bge-base-en-v1.5"
+  ],
+  "loaded": [
+   "BAAI/bge-base-en-v1.5"
+  ],
+  "quant": "F16",
+  "context": 512
+ }
+}

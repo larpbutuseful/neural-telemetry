@@ -1,0 +1,89 @@
+{
+ "engine": "Xinference",
+ "sources": [
+  "https://github.com/xorbitsai/inference/blob/main/xinference/api/restful_api.py",
+  "https://github.com/xorbitsai/inference/blob/main/xinference/model/llm/llm_family.py",
+  "https://github.com/xorbitsai/inference/blob/main/xinference/api/routers/admin.py"
+ ],
+ "port": 9997,
+ "process": "xinference (python, xinference-local)",
+ "note": "owned_by is 'xinference'; the only engine of this group that says it all: quantization, context_length, model_format and model_size_in_billions are in each row; the id is a name chosen by the user, model_name is the model; it lists only running models (abridged here); metrics prefix xinference:; no /health and no /version, but /v1/cluster/version and /status",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "my-chat",
+      "object": "model",
+      "created": 0,
+      "owned_by": "xinference",
+      "model_type": "LLM",
+      "address": "127.0.0.1:43215",
+      "accelerators": [
+       "0"
+      ],
+      "model_name": "qwen3",
+      "model_lang": [
+       "en",
+       "zh"
+      ],
+      "model_ability": [
+       "chat",
+       "reasoning",
+       "tools"
+      ],
+      "model_description": "Sample description",
+      "model_format": "ggufv2",
+      "model_size_in_billions": 8,
+      "model_family": "qwen3",
+      "quantization": "Q4_K_M",
+      "multimodal_projector": null,
+      "model_hub": "huggingface",
+      "revision": null,
+      "context_length": 40960
+     }
+    ]
+   }
+  },
+  "/v1/cluster/version": {
+   "json": {
+    "version": "1.15.0",
+    "full-revisionid": null
+   }
+  },
+  "/v1/cluster/auth": {
+   "json": {
+    "auth": false
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/status": {},
+     "/v1/address": {},
+     "/v1/cluster/auth": {},
+     "/v1/cluster/version": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "Xinference",
+  "models": [
+   "my-chat"
+  ],
+  "loaded": [
+   "my-chat"
+  ],
+  "quant": "Q4_K_M",
+  "context": 40960
+ }
+}

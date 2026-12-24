@@ -1,0 +1,52 @@
+{
+  "engine": "stable-diffusion.cpp",
+  "sources": [
+    "https://github.com/leejet/stable-diffusion.cpp/blob/master/examples/server/api.md",
+    "https://github.com/leejet/stable-diffusion.cpp/blob/master/examples/server/routes_openai.cpp",
+    "https://github.com/leejet/stable-diffusion.cpp/blob/master/examples/server/routes_sdapi.cpp",
+    "https://github.com/leejet/stable-diffusion.cpp/blob/master/examples/server/README.md"
+  ],
+  "port": 8368,
+  "process": "sd-server.exe",
+  "note": "An image engine that does have /v1/models: always one row, id 'sd-cpp-local', owned_by 'local', when a model is configured. Configured is not loaded: it loads on the first job. The real name is sd_model_checkpoint in /sdapi/v1/options (file name without extension). It must not be taken for a chat model. No context, no VRAM.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "data": [
+          {
+            "id": "sd-cpp-local",
+            "object": "model",
+            "owned_by": "local"
+          }
+        ]
+      }
+    },
+    "/sdapi/v1/options": {
+      "json": {
+        "samples_format": "png",
+        "sd_model_checkpoint": "flux1-dev-Q4_0"
+      }
+    },
+    "/sdapi/v1/sd-models": {
+      "json": [
+        {
+          "title": "flux1-dev-Q4_0",
+          "model_name": "flux1-dev-Q4_0",
+          "filename": "flux1-dev-Q4_0.gguf",
+          "hash": "8888888888",
+          "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+          "config": null
+        }
+      ]
+    }
+  },
+  "expect": {
+    "name": "stable-diffusion.cpp",
+    "models": [
+      "sd-cpp-local"
+    ],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

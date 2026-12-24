@@ -1,0 +1,159 @@
+{
+  "engine": "Docker Model Runner",
+  "sources": [
+    "https://docs.docker.com/ai/model-runner/api-reference/",
+    "https://github.com/docker/model-runner/blob/main/pkg/inference/models/api.go",
+    "https://github.com/docker/model-runner/blob/main/pkg/inference/scheduling/api.go",
+    "https://github.com/docker/model-runner/blob/main/pkg/ollama/http_handler.go",
+    "https://github.com/docker/model-runner/blob/main/pkg/routing/router.go"
+  ],
+  "port": 12434,
+  "process": "",
+  "note": "owned_by is 'docker' and a 'dmr' object carries quantization, parameters, architecture, size as text. /engines/ps names the running models and their backend (llama.cpp, vllm, ...). dmr.context_window is a setting of the model, not proof of the context in use. It imitates Ollama too (/api/tags with size 0, /api/ps, /api/version 0.1.0). TCP access must be switched on in Docker Desktop. No VRAM.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "ai/smollm2:360M-Q4_K_M",
+            "object": "model",
+            "created": 1742816981,
+            "owned_by": "docker",
+            "dmr": {
+              "context_window": 8192,
+              "architecture": "llama",
+              "parameters": "361.82 M",
+              "quantization": "Q4_K_M",
+              "size": "256.35 MiB"
+            }
+          },
+          {
+            "id": "ai/qwen3:8B-Q4_K_M",
+            "object": "model",
+            "created": 1742816981,
+            "owned_by": "docker",
+            "dmr": {
+              "context_window": 40960,
+              "architecture": "qwen3",
+              "parameters": "8.19 B",
+              "quantization": "Q4_K_M",
+              "size": "4.68 GiB"
+            }
+          }
+        ]
+      }
+    },
+    "/engines/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "ai/smollm2:360M-Q4_K_M",
+            "object": "model",
+            "created": 1742816981,
+            "owned_by": "docker",
+            "dmr": {
+              "context_window": 8192,
+              "architecture": "llama",
+              "parameters": "361.82 M",
+              "quantization": "Q4_K_M",
+              "size": "256.35 MiB"
+            }
+          },
+          {
+            "id": "ai/qwen3:8B-Q4_K_M",
+            "object": "model",
+            "created": 1742816981,
+            "owned_by": "docker",
+            "dmr": {
+              "context_window": 40960,
+              "architecture": "qwen3",
+              "parameters": "8.19 B",
+              "quantization": "Q4_K_M",
+              "size": "4.68 GiB"
+            }
+          }
+        ]
+      }
+    },
+    "/engines/ps": {
+      "json": [
+        {
+          "backend_name": "llama.cpp",
+          "model_name": "ai/smollm2:360M-Q4_K_M",
+          "mode": "completion",
+          "last_used": "2026-12-24T10:00:00Z"
+        }
+      ]
+    },
+    "/api/version": {
+      "json": {
+        "version": "0.1.0"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "models": [
+          {
+            "name": "ai/smollm2:360M-Q4_K_M",
+            "model": "ai/smollm2:360M-Q4_K_M",
+            "modified_at": "2025-03-24T11:49:41Z",
+            "size": 0,
+            "digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "details": {
+              "format": "gguf",
+              "family": "llama",
+              "families": [
+                "llama"
+              ],
+              "parameter_size": "361.82 M",
+              "quantization_level": "Q4_K_M"
+            }
+          },
+          {
+            "name": "ai/qwen3:8B-Q4_K_M",
+            "model": "ai/qwen3:8B-Q4_K_M",
+            "modified_at": "2025-03-24T11:49:41Z",
+            "size": 0,
+            "digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "details": {
+              "format": "gguf",
+              "family": "qwen3",
+              "families": [
+                "qwen3"
+              ],
+              "parameter_size": "8.19 B",
+              "quantization_level": "Q4_K_M"
+            }
+          }
+        ]
+      }
+    },
+    "/api/ps": {
+      "json": {
+        "models": [
+          {
+            "name": "ai/smollm2:360M-Q4_K_M",
+            "model": "ai/smollm2:360M-Q4_K_M",
+            "size": 0,
+            "digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "expires_at": "2026-12-24T10:05:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "name": "Docker Model Runner",
+    "models": [
+      "ai/smollm2:360M-Q4_K_M",
+      "ai/qwen3:8B-Q4_K_M"
+    ],
+    "loaded": [
+      "ai/smollm2:360M-Q4_K_M"
+    ],
+    "quant": "Q4_K_M",
+    "context": 0
+  }
+}

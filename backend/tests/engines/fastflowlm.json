@@ -1,0 +1,142 @@
+{
+  "engine": "FastFlowLM",
+  "sources": [
+    "https://github.com/ROCm/FastFlowLM/blob/main/src/server/server_routes.cpp",
+    "https://github.com/ROCm/FastFlowLM/blob/main/src/server/rest_handler.cpp",
+    "https://github.com/ROCm/FastFlowLM/blob/main/src/include/model_list.hpp",
+    "https://github.com/ROCm/FastFlowLM/blob/main/src/model_list.json"
+  ],
+  "port": 52625,
+  "process": "flm.exe",
+  "note": "AMD Ryzen AI NPU engine. owned_by is 'FastFlowLM'. /v1/models lists its whole catalogue: only rows with installed true are on disk. /health model and /api/ps say what is loaded; with nothing loaded /api/ps lists a placeholder called 'model-faker' and /health gives null. It imitates Ollama (/api/tags without sizes, /api/version). No VRAM. context_length is the setting, also for models not loaded.",
+  "routes": {
+    "/health": {
+      "json": {
+        "status": "ok",
+        "model": "llama3.2:1b"
+      }
+    },
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "llama3.2:1b",
+            "object": "model",
+            "created": 1766570000,
+            "owned_by": "FastFlowLM",
+            "capabilities": [
+              "completion"
+            ],
+            "context_length": 131072,
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "supported_parameters": [],
+            "installed": true
+          },
+          {
+            "id": "qwen3:4b",
+            "object": "model",
+            "created": 1766570000,
+            "owned_by": "FastFlowLM",
+            "capabilities": [
+              "completion",
+              "thinking"
+            ],
+            "context_length": 32768,
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "supported_parameters": [
+              "reasoning"
+            ],
+            "installed": false
+          }
+        ]
+      }
+    },
+    "/v1/version": {
+      "json": {
+        "version": "1.0.17"
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "1.0.17"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "models": [
+          {
+            "name": "llama3.2:1b",
+            "model": "llama3.2:1b",
+            "details": {
+              "family": "llama3",
+              "parameter_size": "1B",
+              "quantization_level": "Q4_1"
+            }
+          },
+          {
+            "name": "qwen3:4b",
+            "model": "qwen3:4b",
+            "details": {
+              "family": "qwen3",
+              "parameter_size": "4B",
+              "quantization_level": "Q4_1"
+            }
+          }
+        ]
+      }
+    },
+    "/api/ps": {
+      "json": {
+        "models": [
+          {
+            "name": "llama3.2:1b",
+            "model": "llama3.2:1b",
+            "size": 1000000000,
+            "details": {
+              "format": "NPU2",
+              "family": "llama3",
+              "think": false,
+              "parameter_size": "1B",
+              "quantization_level": "Q4_1"
+            },
+            "expires_at": "2026-12-24T11:00:00.00000+00:00"
+          }
+        ]
+      }
+    },
+    "/api/npu/status": {
+      "json": {
+        "npu_available": true,
+        "active_requests": 0,
+        "message": "NPU is available"
+      }
+    }
+  },
+  "expect": {
+    "name": "FastFlowLM",
+    "models": [
+      "llama3.2:1b",
+      "qwen3:4b"
+    ],
+    "loaded": [
+      "llama3.2:1b"
+    ],
+    "quant": "Q4_1",
+    "context": 131072
+  }
+}

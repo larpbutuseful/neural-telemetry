@@ -1,0 +1,37 @@
+{
+  "engine": "llamafile",
+  "sources": [
+    "https://github.com/mozilla-ai/llamafile/blob/0.9.3/llamafile/server/v1_models.cpp",
+    "https://github.com/mozilla-ai/llamafile/blob/0.9.3/llamafile/server/client.cpp",
+    "https://github.com/mozilla-ai/llamafile/blob/main/docs/api.md"
+  ],
+  "port": 8080,
+  "process": "llamafile.exe",
+  "note": "This is the new server of 0.9.x (owned_by 'llamafile', no health or props). From 0.10 it answers exactly as llama-server (see llamacpp.json, owned_by 'llamacpp'), so only the process tells. A single-file model is its own program: the process is the model file renamed to end in .exe, and that name often holds the quantisation.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "Qwen3.5-0.8B-Q8_0",
+            "object": "model",
+            "created": 1735142223,
+            "owned_by": "llamafile"
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "name": "llamafile",
+    "models": [
+      "Qwen3.5-0.8B-Q8_0"
+    ],
+    "loaded": [
+      "Qwen3.5-0.8B-Q8_0"
+    ],
+    "quant": "Q8_0",
+    "context": 0
+  }
+}

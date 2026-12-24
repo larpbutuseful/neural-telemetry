@@ -1,0 +1,81 @@
+{
+ "engine": "LMDeploy",
+ "sources": [
+  "https://github.com/InternLM/lmdeploy/blob/main/lmdeploy/serve/openai/protocol.py",
+  "https://github.com/InternLM/lmdeploy/blob/main/lmdeploy/serve/openai/endpoints/models.py",
+  "https://github.com/InternLM/lmdeploy/blob/main/lmdeploy/serve/core/health.py",
+  "https://github.com/InternLM/lmdeploy/blob/main/lmdeploy/metrics/loggers.py"
+ ],
+ "port": 23333,
+ "process": "lmdeploy (python, lmdeploy serve api_server)",
+ "note": "owned_by is 'lmdeploy'; metrics prefix lmdeploy: (on by default); /health can also say 'sleeping'; no context and no quantisation reported",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "internlm/internlm3-8b-instruct",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "lmdeploy",
+      "root": "internlm/internlm3-8b-instruct",
+      "parent": null,
+      "permission": [
+       {
+        "id": "modelperm-3kTMd9xQvR7nLwYbHs2JpZ",
+        "object": "model_permission",
+        "created": 1766534400,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": true,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/health": {
+   "json": {
+    "status": "healthy",
+    "message": "TurboMind engine is healthy."
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/v1/models": {},
+     "/health": {},
+     "/terminate": {},
+     "/v1/chat/completions": {},
+     "/v1/encode": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# HELP lmdeploy:num_requests_running Number of requests in model execution batches.\n# TYPE lmdeploy:num_requests_running gauge\nlmdeploy:num_requests_running{engine=\"0\",model_name=\"internlm/internlm3-8b-instruct\"} 0.0\n# HELP lmdeploy:num_requests_waiting Number of requests waiting to be processed.\n# TYPE lmdeploy:num_requests_waiting gauge\nlmdeploy:num_requests_waiting{engine=\"0\",model_name=\"internlm/internlm3-8b-instruct\"} 0.0\n"
+  }
+ },
+ "expect": {
+  "name": "LMDeploy",
+  "models": [
+   "internlm/internlm3-8b-instruct"
+  ],
+  "loaded": [
+   "internlm/internlm3-8b-instruct"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

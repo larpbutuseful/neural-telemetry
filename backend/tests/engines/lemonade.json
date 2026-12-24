@@ -1,0 +1,203 @@
+{
+  "engine": "Lemonade",
+  "sources": [
+    "https://github.com/lemonade-sdk/lemonade/blob/main/docs/api/openai.md",
+    "https://github.com/lemonade-sdk/lemonade/blob/main/docs/api/lemonade.md",
+    "https://github.com/lemonade-sdk/lemonade/blob/main/docs/api/ollama.md"
+  ],
+  "port": 13305,
+  "process": "LemonadeServer.exe",
+  "note": "owned_by is 'lemonade'. /v1/health all_models_loaded names what is loaded, with ctx_size and memory_used_bytes (RAM plus GPU or NPU of the backend process, not VRAM alone). It imitates Ollama too (/api/tags, /api/ps with sizes of 0, /api/version), so an Ollama check alone mistakes it. Older versions used port 8000. checkpoint carries the quantisation; size is in GB. The headless server is lemond.exe.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "Qwen3-0.6B-GGUF",
+            "created": 1234567890,
+            "object": "model",
+            "owned_by": "lemonade",
+            "checkpoint": "unsloth/Qwen3-0.6B-GGUF:Q4_0",
+            "recipe": "llamacpp",
+            "size": 0.356,
+            "max_context_window": 40960,
+            "context_length": 40960,
+            "downloaded": true,
+            "update_available": false,
+            "suggested": true,
+            "user_registered": false,
+            "labels": [
+              "chat",
+              "reasoning",
+              "tool-calling"
+            ],
+            "components": [],
+            "checkpoints": {
+              "main": "unsloth/Qwen3-0.6B-GGUF:Q4_0"
+            },
+            "checkpoint_status": [
+              {
+                "type": "main",
+                "present": true,
+                "required": true,
+                "registry": "huggingface"
+              }
+            ],
+            "source": "huggingface",
+            "registry_source": "huggingface",
+            "recipe_options": {}
+          },
+          {
+            "id": "Phishing-Email-Detection-ONNX",
+            "created": 1234567890,
+            "object": "model",
+            "owned_by": "lemonade",
+            "checkpoint": "lemonade-sdk/phishing-email-detection-distilbert-ONNX",
+            "recipe": "onnxruntime",
+            "size": 0.25,
+            "downloaded": true,
+            "update_available": false,
+            "suggested": true,
+            "user_registered": false,
+            "labels": [
+              "classification"
+            ],
+            "components": [],
+            "checkpoints": {
+              "main": "lemonade-sdk/phishing-email-detection-distilbert-ONNX"
+            },
+            "checkpoint_status": [
+              {
+                "type": "main",
+                "present": true,
+                "required": true,
+                "registry": "huggingface"
+              }
+            ],
+            "source": "huggingface",
+            "registry_source": "huggingface",
+            "recipe_options": {}
+          }
+        ]
+      }
+    },
+    "/v1/health": {
+      "json": {
+        "status": "ok",
+        "version": "2026.52.0",
+        "model_loaded": "Qwen3-0.6B-GGUF",
+        "all_models_loaded": [
+          {
+            "model_name": "Qwen3-0.6B-GGUF",
+            "checkpoint": "unsloth/Qwen3-0.6B-GGUF:Q4_0",
+            "last_use": 501728587,
+            "type": "llm",
+            "device": "gpu",
+            "pinned": false,
+            "is_busy": false,
+            "is_streaming": false,
+            "backend_url": "http://127.0.0.1:8002/v1",
+            "pid": 1820628,
+            "memory_used_bytes": 5521346560,
+            "recipe": "llamacpp",
+            "recipe_options": {
+              "ctx_size": 40960
+            },
+            "status": "ready",
+            "backend_alive": true,
+            "backend_health": "ready",
+            "loaded": true,
+            "max_context_window": 40960
+          }
+        ],
+        "max_models": {
+          "llm": 1,
+          "embedding": 1
+        },
+        "websocket_port": 9001
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "0.16.1"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "models": [
+          {
+            "name": "Qwen3-0.6B-GGUF:latest",
+            "model": "Qwen3-0.6B-GGUF:latest",
+            "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "llamacpp",
+              "families": [
+                "llamacpp"
+              ],
+              "parameter_size": "0.6B",
+              "quantization_level": "Q4_0"
+            },
+            "modified_at": "2024-01-01T00:00:00Z",
+            "size": 382252089
+          },
+          {
+            "name": "Phishing-Email-Detection-ONNX:latest",
+            "model": "Phishing-Email-Detection-ONNX:latest",
+            "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "onnxruntime",
+              "families": [
+                "onnxruntime"
+              ],
+              "parameter_size": "",
+              "quantization_level": ""
+            },
+            "modified_at": "2024-01-01T00:00:00Z",
+            "size": 268435456
+          }
+        ]
+      }
+    },
+    "/api/ps": {
+      "json": {
+        "models": [
+          {
+            "name": "Qwen3-0.6B-GGUF:latest",
+            "model": "Qwen3-0.6B-GGUF:latest",
+            "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "llamacpp",
+              "families": [
+                "llamacpp"
+              ],
+              "parameter_size": "0.6B",
+              "quantization_level": "Q4_0"
+            },
+            "size": 0,
+            "size_vram": 0,
+            "expires_at": "2099-01-01T00:00:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "name": "Lemonade",
+    "models": [
+      "Qwen3-0.6B-GGUF",
+      "Phishing-Email-Detection-ONNX"
+    ],
+    "loaded": [
+      "Qwen3-0.6B-GGUF"
+    ],
+    "quant": "Q4_0",
+    "context": 40960
+  }
+}

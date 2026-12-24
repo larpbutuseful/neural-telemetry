@@ -1,0 +1,144 @@
+{
+  "engine": "LocalAI",
+  "sources": [
+    "https://github.com/mudler/LocalAI/blob/master/core/http/endpoints/openai/list.go",
+    "https://github.com/mudler/LocalAI/blob/master/core/http/endpoints/localai/system.go",
+    "https://github.com/mudler/LocalAI/blob/master/core/http/endpoints/ollama/models.go",
+    "https://github.com/mudler/LocalAI/blob/master/core/http/routes/localai.go"
+  ],
+  "port": 8080,
+  "process": "",
+  "note": "/v1/models rows have only id and object, no owned_by. /system loaded_models names what is loaded; /.well-known/localai.json names the engine; health is /healthz with an empty body. It imitates Ollama (/api/tags, /api/ps, /api/version 0.9.0) with format always 'gguf', so an Ollama check alone mistakes it. On Windows it runs in Docker or WSL. Context is not in any GET list.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen3-8b",
+            "object": "model"
+          },
+          {
+            "id": "gemma-3-4b-it",
+            "object": "model"
+          }
+        ]
+      }
+    },
+    "/healthz": {
+      "text": ""
+    },
+    "/readyz": {
+      "text": ""
+    },
+    "/version": {
+      "json": {
+        "version": "v3.8.0 (0a1b2c3d)"
+      }
+    },
+    "/system": {
+      "json": {
+        "backends": [
+          "llama-cpp"
+        ],
+        "loaded_models": [
+          {
+            "id": "qwen3-8b",
+            "backend": "llama-cpp",
+            "size_vram": 5872025600
+          }
+        ]
+      }
+    },
+    "/.well-known/localai.json": {
+      "json": {
+        "version": "v3.8.0 (0a1b2c3d)",
+        "endpoints": {
+          "models": "/v1/models",
+          "models_capabilities": "/v1/models/capabilities",
+          "chat_completions": "/v1/chat/completions"
+        }
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "0.9.0"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "models": [
+          {
+            "name": "qwen3-8b:latest",
+            "model": "qwen3-8b:latest",
+            "digest": "sha256:abababababababababababababababababababababababababababababababab",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "llama-cpp",
+              "families": [
+                "llama-cpp"
+              ],
+              "parameter_size": "8B",
+              "quantization_level": "Q4_K_M"
+            },
+            "modified_at": "2026-12-01T00:00:00Z",
+            "size": 5027783488
+          },
+          {
+            "name": "gemma-3-4b-it:latest",
+            "model": "gemma-3-4b-it:latest",
+            "digest": "sha256:abababababababababababababababababababababababababababababababab",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "llama-cpp",
+              "families": [
+                "llama-cpp"
+              ],
+              "parameter_size": "4B",
+              "quantization_level": "Q8_0"
+            },
+            "modified_at": "2026-12-01T00:00:00Z",
+            "size": 4130401504
+          }
+        ]
+      }
+    },
+    "/api/ps": {
+      "json": {
+        "models": [
+          {
+            "name": "qwen3-8b:latest",
+            "model": "qwen3-8b:latest",
+            "digest": "sha256:abababababababababababababababababababababababababababababababab",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "llama-cpp",
+              "families": [
+                "llama-cpp"
+              ],
+              "parameter_size": "8B",
+              "quantization_level": "Q4_K_M"
+            },
+            "size": 5027783488,
+            "expires_at": "2026-12-25T00:00:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "name": "LocalAI",
+    "models": [
+      "qwen3-8b",
+      "gemma-3-4b-it"
+    ],
+    "loaded": [
+      "qwen3-8b"
+    ],
+    "quant": "Q4_K_M",
+    "context": 0
+  }
+}

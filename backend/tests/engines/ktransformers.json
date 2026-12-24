@@ -1,0 +1,63 @@
+{
+ "engine": "KTransformers",
+ "sources": [
+  "https://github.com/kvcache-ai/ktransformers/blob/main/archive/ktransformers/server/api/openai/endpoints/chat.py",
+  "https://github.com/kvcache-ai/ktransformers/blob/main/archive/ktransformers/server/main.py",
+  "https://github.com/kvcache-ai/ktransformers/blob/main/archive/ktransformers/server/api/ollama/completions.py",
+  "https://github.com/kvcache-ai/ktransformers/blob/main/archive/ktransformers/configs/config.yaml"
+ ],
+ "port": 10002,
+ "process": "ktransformers (python)",
+ "note": "its own server, archived in 2026: rows have only id and name, no owned_by; the name is the OpenAPI title 'ktransformers server'; it answers /api/tags like Ollama with invented size 123, but not /api/version; today KTransformers is a plug-in of SGLang and then the reply is SGLang's (owned_by 'sglang')",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "data": [
+     {
+      "id": "DeepSeek-Coder-V2-Instruct",
+      "name": "DeepSeek-Coder-V2-Instruct"
+     }
+    ],
+    "object": "list"
+   }
+  },
+  "/api/tags": {
+   "json": {
+    "models": [
+     {
+      "name": "DeepSeek-Coder-V2-Instruct",
+      "modified_at": "123",
+      "size": 123
+     }
+    ]
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "ktransformers server",
+     "version": "1.0.0"
+    },
+    "paths": {
+     "/api/generate": {},
+     "/api/tags": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/v1/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "KTransformers",
+  "models": [
+   "DeepSeek-Coder-V2-Instruct"
+  ],
+  "loaded": [
+   "DeepSeek-Coder-V2-Instruct"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

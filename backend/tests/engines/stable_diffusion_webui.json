@@ -1,0 +1,60 @@
+{
+  "engine": "Stable Diffusion WebUI",
+  "sources": [
+    "https://github.com/AUTOMATIC1111/stable-diffusion-webui/blob/master/modules/api/api.py",
+    "https://github.com/AUTOMATIC1111/stable-diffusion-webui/blob/master/modules/ui.py",
+    "https://github.com/AUTOMATIC1111/stable-diffusion-webui/blob/master/modules/cmd_args.py"
+  ],
+  "port": 7860,
+  "process": "python.exe",
+  "note": "An image engine (AUTOMATIC1111; Forge is built on it) with no OpenAI API. /sdapi/* exists only with --api: options.sd_model_checkpoint is the selected checkpoint, memory gives RAM and CUDA use. /internal/ping always answers {}. 7860 is also the default port of every Gradio app.",
+  "routes": {
+    "/internal/ping": {
+      "json": {}
+    },
+    "/sdapi/v1/options": {
+      "json": {
+        "sd_model_checkpoint": "sd_xl_base_1.0.safetensors [31e35c80fc]"
+      }
+    },
+    "/sdapi/v1/sd-models": {
+      "json": [
+        {
+          "title": "sd_xl_base_1.0.safetensors [31e35c80fc]",
+          "model_name": "sd_xl_base_1.0",
+          "hash": "31e35c80fc",
+          "sha256": null,
+          "filename": "models/Stable-diffusion/sd_xl_base_1.0.safetensors",
+          "config": null
+        }
+      ]
+    },
+    "/sdapi/v1/memory": {
+      "json": {
+        "ram": {
+          "free": 50000000000,
+          "used": 8000000000,
+          "total": 58000000000
+        },
+        "cuda": {
+          "system": {
+            "free": 15000000000,
+            "used": 10000000000,
+            "total": 25000000000
+          },
+          "allocated": {
+            "current": 7000000000,
+            "peak": 9000000000
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "name": "Stable Diffusion WebUI",
+    "models": [],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

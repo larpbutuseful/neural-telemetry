@@ -1,0 +1,71 @@
+{
+ "engine": "LiteLLM",
+ "sources": [
+  "https://github.com/BerriAI/litellm/blob/main/litellm/proxy/proxy_server.py",
+  "https://github.com/BerriAI/litellm/blob/main/litellm/proxy/utils.py",
+  "https://github.com/BerriAI/litellm/blob/main/litellm/proxy/health_endpoints/_health_endpoints.py"
+ ],
+ "port": 4000,
+ "process": "litellm (python)",
+ "note": "a gateway, not an engine: it repeats models served elsewhere (also in the cloud) and holds none in memory; owned_by is always 'openai' and created always 1677610602; the name is the OpenAPI title 'LiteLLM API' (/ is that page or 'LiteLLM: RUNNING'); do not call /health, it sends a request to every model; with a master key /v1/models answers 401; mode, max_input_tokens and max_output_tokens appear for models it knows",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "local-qwen",
+      "object": "model",
+      "created": 1677610602,
+      "owned_by": "openai"
+     },
+     {
+      "id": "gpt-4o",
+      "object": "model",
+      "created": 1677610602,
+      "owned_by": "openai",
+      "mode": "chat",
+      "max_input_tokens": 128000,
+      "max_output_tokens": 16384
+     }
+    ]
+   }
+  },
+  "/health/liveliness": {
+   "json": "I'm alive!"
+  },
+  "/health/readiness": {
+   "json": {
+    "status": "healthy",
+    "db": "Not connected"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "LiteLLM API",
+     "version": "1.80.0"
+    },
+    "paths": {
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/model/info": {},
+     "/health": {},
+     "/health/liveliness": {},
+     "/health/readiness": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "LiteLLM",
+  "models": [
+   "local-qwen",
+   "gpt-4o"
+  ],
+  "loaded": [],
+  "quant": "",
+  "context": 0
+ }
+}

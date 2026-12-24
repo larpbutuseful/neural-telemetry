@@ -1,0 +1,69 @@
+{
+  "engine": "Text Generation WebUI",
+  "sources": [
+    "https://github.com/oobabooga/textgen/blob/main/modules/api/script.py",
+    "https://github.com/oobabooga/textgen/blob/main/modules/api/models.py"
+  ],
+  "port": 5000,
+  "process": "python.exe",
+  "note": "Renamed TextGen in 2026; oobabooga. Never says its own name: owned_by is 'user' and the OpenAPI title is 'FastAPI'. /v1/internal/model/info is its distinctive route. /v1/models lists only the loaded model, and an empty list when none is. Its llama.cpp loader starts a llama-server child. No context, no VRAM.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "Qwen3-8B-Q4_K_M.gguf",
+            "object": "model",
+            "created": 0,
+            "owned_by": "user"
+          }
+        ]
+      }
+    },
+    "/v1/internal/health": {
+      "json": {
+        "status": "ok"
+      }
+    },
+    "/v1/internal/model/info": {
+      "json": {
+        "model_name": "Qwen3-8B-Q4_K_M.gguf",
+        "lora_names": [],
+        "loader": "llama.cpp"
+      }
+    },
+    "/v1/internal/model/list": {
+      "json": {
+        "model_names": [
+          "Qwen3-8B-Q4_K_M.gguf",
+          "gemma-3-4b-it-Q8_0.gguf"
+        ]
+      }
+    },
+    "/openapi.json": {
+      "json": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "FastAPI",
+          "version": "0.1.0"
+        },
+        "paths": {
+          "/v1/chat/completions": {},
+          "/v1/internal/model/info": {}
+        }
+      }
+    }
+  },
+  "expect": {
+    "name": "Text Generation WebUI",
+    "models": [
+      "Qwen3-8B-Q4_K_M.gguf"
+    ],
+    "loaded": [
+      "Qwen3-8B-Q4_K_M.gguf"
+    ],
+    "quant": "Q4_K_M",
+    "context": 0
+  }
+}

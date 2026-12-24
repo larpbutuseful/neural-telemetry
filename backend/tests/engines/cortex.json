@@ -1,0 +1,76 @@
+{
+  "engine": "Cortex",
+  "sources": [
+    "https://github.com/janhq/cortex.cpp/blob/main/engine/controllers/models.cc",
+    "https://github.com/janhq/cortex.cpp/blob/main/engine/controllers/health.cc",
+    "https://github.com/janhq/cortex.cpp/blob/main/engine/config/model_config.h",
+    "https://github.com/janhq/cortex.cpp/blob/main/docs/static/openapi/cortex.json",
+    "https://github.com/janhq/cortex.cpp/blob/main/README.md"
+  ],
+  "port": 39281,
+  "process": "cortex-server.exe",
+  "note": "Archived project, still installed on some PCs. /healthz answers the text 'cortex-cpp is alive!!!'. In /v1/models status is a plain string ('downloaded', 'downloadable'), not an object, and says nothing about memory; ctx_len is a setting. /v1/models/status/{id} answers for one model only.",
+  "routes": {
+    "/healthz": {
+      "text": "cortex-cpp is alive!!!"
+    },
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "llama3.2:3b-gguf-q4-km",
+            "model": "llama3.2:3b-gguf-q4-km",
+            "name": "llama3.2:3b-gguf-q4-km",
+            "version": "1",
+            "size": 2019377440,
+            "stop": [],
+            "stream": true,
+            "top_p": 0.95,
+            "temperature": 0.7,
+            "max_tokens": 4096,
+            "ngl": 33,
+            "ctx_len": 4096,
+            "engine": "llama-cpp",
+            "prompt_template": "",
+            "files": [],
+            "object": "model",
+            "owned_by": "",
+            "status": "downloaded"
+          },
+          {
+            "id": "mistral:7b-gguf-q8-0",
+            "model": "mistral:7b-gguf-q8-0",
+            "name": "mistral:7b-gguf-q8-0",
+            "version": "1",
+            "size": 7695857728,
+            "stop": [],
+            "stream": true,
+            "top_p": 0.95,
+            "temperature": 0.7,
+            "max_tokens": 4096,
+            "ngl": 33,
+            "ctx_len": 4096,
+            "engine": "llama-cpp",
+            "prompt_template": "",
+            "files": [],
+            "object": "model",
+            "owned_by": "",
+            "status": "downloaded"
+          }
+        ],
+        "result": "OK"
+      }
+    }
+  },
+  "expect": {
+    "name": "Cortex",
+    "models": [
+      "llama3.2:3b-gguf-q4-km",
+      "mistral:7b-gguf-q8-0"
+    ],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

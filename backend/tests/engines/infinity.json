@@ -1,0 +1,68 @@
+{
+ "engine": "Infinity",
+ "sources": [
+  "https://github.com/michaelfeil/infinity/blob/main/libs/infinity_emb/infinity_emb/infinity_server.py",
+  "https://github.com/michaelfeil/infinity/blob/main/libs/infinity_emb/infinity_emb/fastapi_schemas/pymodels.py",
+  "https://github.com/michaelfeil/infinity/blob/main/libs/infinity_emb/infinity_emb/fastapi_schemas/docs.py"
+ ],
+ "port": 7997,
+ "process": "infinity_emb (python, infinity_emb v2)",
+ "note": "embeddings and rerank; the list is at /models, there is NO /v1/models unless it was started with --url-prefix /v1; owned_by is 'infinity'; /health is {'unix': time}; the OpenAPI title starts with an emoji; capabilities says embed, rerank or classify; no context reported",
+ "routes": {
+  "/models": {
+   "json": {
+    "data": [
+     {
+      "id": "michaelfeil/bge-small-en-v1.5",
+      "stats": {
+       "queue_fraction": 0.0,
+       "queue_absolute": 0,
+       "results_pending": 0,
+       "batch_size": 32
+      },
+      "object": "model",
+      "owned_by": "infinity",
+      "created": 1766534400,
+      "backend": "torch",
+      "capabilities": [
+       "embed"
+      ]
+     }
+    ],
+    "object": "list"
+   }
+  },
+  "/health": {
+   "json": {
+    "unix": 1766534400.5
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "\u267e\ufe0f Infinity - Embedding Inference Server",
+     "version": "0.0.77"
+    },
+    "paths": {
+     "/health": {},
+     "/models": {},
+     "/embeddings": {},
+     "/rerank": {},
+     "/classify": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "Infinity",
+  "models": [
+   "michaelfeil/bge-small-en-v1.5"
+  ],
+  "loaded": [
+   "michaelfeil/bge-small-en-v1.5"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

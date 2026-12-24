@@ -1,0 +1,70 @@
+{
+ "engine": "FastChat",
+ "sources": [
+  "https://github.com/lm-sys/FastChat/blob/main/fastchat/serve/openai_api_server.py",
+  "https://github.com/lm-sys/FastChat/blob/main/fastchat/protocol/openai_api_protocol.py"
+ ],
+ "port": 8000,
+ "process": "python -m fastchat.serve.openai_api_server",
+ "note": "owned_by is 'fastchat'; a front end for one process per model, it lists the models whose workers are alive, so all of them are in memory; no context, quantisation, health or version",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "vicuna-7b-v1.5",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "fastchat",
+      "root": "vicuna-7b-v1.5",
+      "parent": null,
+      "permission": [
+       {
+        "id": "modelperm-3kTMd9xQvR7nLwYbHs2JpZ",
+        "object": "model_permission",
+        "created": 1766534400,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": true,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/v1/completions": {},
+     "/v1/embeddings": {},
+     "/api/v1/token_check": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "FastChat",
+  "models": [
+   "vicuna-7b-v1.5"
+  ],
+  "loaded": [
+   "vicuna-7b-v1.5"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

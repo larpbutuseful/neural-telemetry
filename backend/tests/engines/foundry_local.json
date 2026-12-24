@@ -1,0 +1,58 @@
+{
+ "engine": "Foundry Local",
+ "sources": [
+  "https://github.com/microsoft/Foundry-Local/blob/main/sdk/cpp/src/service/models_handlers.cc",
+  "https://github.com/microsoft/Foundry-Local/blob/main/sdk/cpp/src/service/web_service.cc"
+ ],
+ "port": 5272,
+ "process": "any program that embeds the Foundry Local SDK",
+ "note": "Microsoft, ONNX Runtime GenAI underneath. The port is chosen at start: 5272 is only the example in the docs. owned_by is the model's publisher (or 'system'), never the engine. Distinctive: GET /status with modelCachePath, endpoints, pid; GET /models/loaded is a plain list of loaded ids (?details=true adds context_length); /v1/models is the whole catalogue. The older CLI service answers /openai/status (Endpoints, ModelDirPath, PipeName) instead. NEVER GET /models/load/... or /models/unload/...: they act.",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "qwen2.5-0.5b-instruct-generic-cpu:4",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "Microsoft"
+     },
+     {
+      "id": "phi-4-mini-instruct-generic-gpu:5",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "Microsoft"
+     }
+    ]
+   }
+  },
+  "/models/loaded": {
+   "json": [
+    "qwen2.5-0.5b-instruct-generic-cpu:4"
+   ]
+  },
+  "/status": {
+   "json": {
+    "modelCachePath": "/models",
+    "endpoints": [
+     "http://127.0.0.1:5272"
+    ],
+    "pid": 4321,
+    "artifact_qualified_model_management": true
+   }
+  }
+ },
+ "expect": {
+  "name": "Foundry Local",
+  "models": [
+   "qwen2.5-0.5b-instruct-generic-cpu:4",
+   "phi-4-mini-instruct-generic-gpu:5"
+  ],
+  "loaded": [
+   "qwen2.5-0.5b-instruct-generic-cpu:4"
+  ],
+  "quant": "",
+  "context": 0
+ }
+}

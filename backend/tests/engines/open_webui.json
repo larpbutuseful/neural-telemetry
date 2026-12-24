@@ -1,0 +1,60 @@
+{
+  "engine": "Open WebUI",
+  "sources": [
+    "https://github.com/open-webui/open-webui/blob/main/backend/open_webui/main.py"
+  ],
+  "port": 8080,
+  "process": "python.exe",
+  "note": "A front end, NOT an engine: it must not be listed as one. Unknown paths, /v1/models too, answer 200 with its HTML page. /health is {\"status\": true}; /api/config has name; /api/models and /api/v1/models want a login (401). /api/version has a deployment_id, which Ollama's has not. /ollama/* and /openai/* pass on to the real engines. Port 3000 when run with Docker as documented.",
+  "routes": {
+    "/": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/v1/models": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/props": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/metrics": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/api/tags": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/openapi.json": {
+      "text": "<!doctype html><html><head><title>Open WebUI</title></head><body></body></html>"
+    },
+    "/health": {
+      "json": {
+        "status": true
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "0.9.2",
+        "deployment_id": ""
+      }
+    },
+    "/api/config": {
+      "json": {
+        "status": true,
+        "name": "Open WebUI",
+        "version": "0.9.2"
+      }
+    },
+    "/api/models": {
+      "status": 401
+    },
+    "/api/v1/models": {
+      "status": 401
+    }
+  },
+  "expect": {
+    "name": "Open WebUI",
+    "models": [],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

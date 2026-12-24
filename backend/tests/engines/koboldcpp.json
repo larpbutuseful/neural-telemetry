@@ -1,0 +1,193 @@
+{
+  "engine": "KoboldCpp",
+  "sources": [
+    "https://github.com/LostRuins/koboldcpp/blob/concedo/koboldcpp.py"
+  ],
+  "port": 5001,
+  "process": "koboldcpp.exe",
+  "note": "/api/extra/version has result 'KoboldCpp'. It imitates Ollama (/api/tags, /api/ps, /api/version) with invented size, VRAM, '128M' and 'Q4_0': never trust those. Real context: /api/extra/true_max_context_length or /props. Quantisation only in the file name. With no text model the id is 'inactive'. In router mode every row says 'loaded', which is not true.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "object": "model",
+            "created": 1735142223,
+            "owned_by": "koboldcpp",
+            "status": {
+              "value": "loaded"
+            },
+            "permission": [],
+            "root": "koboldcpp"
+          }
+        ]
+      }
+    },
+    "/api/v1/model": {
+      "json": {
+        "result": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "models": [
+          {
+            "name": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "model": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M:latest",
+            "modified_at": "2024-07-19T15:26:55.6122841+08:00",
+            "expires_at": "2055-06-04T19:06:25.5433636+08:00",
+            "size": 394998579,
+            "size_vram": 394998579,
+            "digest": "b5dc5e784f2a3ee1582373093acf69a2f4e2ac1710b253a001712b86a61f88bb",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "koboldcpp",
+              "families": [
+                "koboldcpp"
+              ],
+              "parameter_size": "128M",
+              "quantization_level": "Q4_0"
+            }
+          },
+          {
+            "name": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "model": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "modified_at": "2025-01-01T01:00:00.0000000+00:00",
+            "expires_at": "2069-01-01T01:00:00.0000000+00:00",
+            "size": 394998579,
+            "size_vram": 394998579,
+            "digest": "b5dc5e784f2a3ee1582373093acf69a2f4e2ac1710b253a001712b86a61f88bb",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "koboldcpp",
+              "families": [
+                "koboldcpp"
+              ],
+              "parameter_size": "128M",
+              "quantization_level": "Q4_0"
+            }
+          }
+        ]
+      }
+    },
+    "/api/ps": {
+      "json": {
+        "models": [
+          {
+            "name": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "model": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M:latest",
+            "modified_at": "2024-07-19T15:26:55.6122841+08:00",
+            "expires_at": "2055-06-04T19:06:25.5433636+08:00",
+            "size": 394998579,
+            "size_vram": 394998579,
+            "digest": "b5dc5e784f2a3ee1582373093acf69a2f4e2ac1710b253a001712b86a61f88bb",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "koboldcpp",
+              "families": [
+                "koboldcpp"
+              ],
+              "parameter_size": "128M",
+              "quantization_level": "Q4_0"
+            }
+          },
+          {
+            "name": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "model": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+            "modified_at": "2025-01-01T01:00:00.0000000+00:00",
+            "expires_at": "2069-01-01T01:00:00.0000000+00:00",
+            "size": 394998579,
+            "size_vram": 394998579,
+            "digest": "b5dc5e784f2a3ee1582373093acf69a2f4e2ac1710b253a001712b86a61f88bb",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "koboldcpp",
+              "families": [
+                "koboldcpp"
+              ],
+              "parameter_size": "128M",
+              "quantization_level": "Q4_0"
+            }
+          }
+        ]
+      }
+    },
+    "/api/version": {
+      "json": {
+        "version": "0.7.0"
+      }
+    },
+    "/ping": {
+      "json": {
+        "status": "healthy"
+      }
+    },
+    "/api/extra/version": {
+      "json": {
+        "result": "KoboldCpp",
+        "version": "1.127.1",
+        "protected": false,
+        "llm": true,
+        "txt2img": false,
+        "vision": false,
+        "audio": false,
+        "transcribe": false,
+        "multiplayer": false,
+        "websearch": false,
+        "tts": false,
+        "embeddings": false,
+        "music": false,
+        "savedata": false,
+        "admin": 0,
+        "router": false,
+        "guidance": false,
+        "jinja": false,
+        "mcp": false
+      }
+    },
+    "/api/extra/true_max_context_length": {
+      "json": {
+        "value": 8192
+      }
+    },
+    "/api/v1/config/max_context_length": {
+      "json": {
+        "value": 8192
+      }
+    },
+    "/props": {
+      "json": {
+        "chat_template": "",
+        "id": 0,
+        "id_task": -1,
+        "total_slots": 1,
+        "modalities": {
+          "vision": false,
+          "audio": false
+        },
+        "model_path": "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M",
+        "n_ctx": 8192,
+        "default_generation_settings": {
+          "n_ctx": 8192
+        }
+      }
+    }
+  },
+  "expect": {
+    "name": "KoboldCpp",
+    "models": [
+      "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M"
+    ],
+    "loaded": [
+      "koboldcpp/Llama-3.2-3B-Instruct-Q5_K_M"
+    ],
+    "quant": "Q5_K_M",
+    "context": 8192
+  }
+}

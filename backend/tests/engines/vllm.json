@@ -1,0 +1,88 @@
+{
+ "engine": "vLLM",
+ "sources": [
+  "https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/serve/engine/protocol.py",
+  "https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/serve/instrumentator/basic.py",
+  "https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/loggers.py"
+ ],
+ "port": 8000,
+ "process": "python (vllm serve), usually in WSL or Docker",
+ "note": "owned_by is 'vllm' and /metrics is Prometheus text with the vllm: prefix; /version gives only a number and /openapi.json has FastAPI's default title; it does not report the quantisation, only the model name may show it; a LoRA is listed with parent set",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "Qwen/Qwen3-8B-AWQ",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "vllm",
+      "root": "Qwen/Qwen3-8B-AWQ",
+      "parent": null,
+      "max_model_len": 40960,
+      "permission": [
+       {
+        "id": "modelperm-0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+        "object": "model_permission",
+        "created": 1766534400,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": false,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/health": {
+   "text": ""
+  },
+  "/ping": {
+   "text": ""
+  },
+  "/version": {
+   "json": {
+    "version": "0.11.0"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "FastAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/load": {},
+     "/version": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/v1/completions": {},
+     "/tokenize": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# HELP vllm:num_requests_running Number of requests in model execution batches.\n# TYPE vllm:num_requests_running gauge\nvllm:num_requests_running{engine=\"0\",model_name=\"Qwen/Qwen3-8B-AWQ\"} 0.0\n# HELP vllm:num_requests_waiting Number of requests waiting to be processed.\n# TYPE vllm:num_requests_waiting gauge\nvllm:num_requests_waiting{engine=\"0\",model_name=\"Qwen/Qwen3-8B-AWQ\"} 0.0\n# HELP vllm:kv_cache_usage_perc KV-cache usage. 1 means 100 percent usage.\n# TYPE vllm:kv_cache_usage_perc gauge\nvllm:kv_cache_usage_perc{engine=\"0\",model_name=\"Qwen/Qwen3-8B-AWQ\"} 0.0\n"
+  }
+ },
+ "expect": {
+  "name": "vLLM",
+  "models": [
+   "Qwen/Qwen3-8B-AWQ"
+  ],
+  "loaded": [
+   "Qwen/Qwen3-8B-AWQ"
+  ],
+  "quant": "AWQ",
+  "context": 40960
+ }
+}

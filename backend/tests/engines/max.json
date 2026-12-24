@@ -1,0 +1,66 @@
+{
+ "engine": "MAX",
+ "sources": [
+  "https://github.com/modular/modular/blob/main/max/python/max/serve/api_server.py",
+  "https://github.com/modular/modular/blob/main/max/python/max/serve/router/openai_routes.py",
+  "https://github.com/modular/modular/blob/main/max/python/max/serve/schemas/openai.py"
+ ],
+ "port": 8000,
+ "process": "max serve",
+ "note": "Modular MAX. owned_by is the empty string, so only the OpenAPI title 'MAX Serve' names it. /health answers 200 with an empty body. Prometheus metrics are on another port (8001). No quantisation is reported.",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "google/gemma-3-27b-it",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "",
+      "max_model_len": 32768
+     }
+    ]
+   }
+  },
+  "/health": {
+   "text": ""
+  },
+  "/v1/health": {
+   "text": ""
+  },
+  "/version": {
+   "json": {
+    "version": "26.1.0"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "MAX Serve",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/version": {},
+     "/health": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {},
+     "/v1/completions": {},
+     "/v1/embeddings": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "MAX",
+  "models": [
+   "google/gemma-3-27b-it"
+  ],
+  "loaded": [
+   "google/gemma-3-27b-it"
+  ],
+  "quant": "",
+  "context": 32768
+ }
+}

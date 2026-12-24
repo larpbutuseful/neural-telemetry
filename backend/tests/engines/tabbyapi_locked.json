@@ -1,0 +1,80 @@
+{
+ "engine": "TabbyAPI",
+ "sources": [
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/router.py",
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/types/model.py",
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/utils/model.py",
+  "https://github.com/theroyallab/tabbyAPI/blob/main/config_sample.yml"
+ ],
+ "port": 5000,
+ "process": "python (start.bat or main.py)",
+ "note": "TabbyAPI as installed (disable_auth: false): every model route answers 401 without a key, but /health, /openapi.json and /.well-known/serviceinfo are open and name the engine",
+ "routes": {
+  "/v1/models": {
+   "status": 401
+  },
+  "/v1/model": {
+   "status": 401
+  },
+  "/props": {
+   "status": 401
+  },
+  "/metrics": {
+   "status": 401
+  },
+  "/health": {
+   "json": {
+    "status": "healthy",
+    "issues": []
+   }
+  },
+  "/.well-known/serviceinfo": {
+   "json": {
+    "version": 0.1,
+    "software": {
+     "name": "TabbyAPI",
+     "repository": "https://github.com/theroyallab/tabbyAPI",
+     "homepage": "https://github.com/theroyallab/tabbyAPI"
+    },
+    "api": {
+     "openai": {
+      "name": "OpenAI API",
+      "relative_url": "/v1",
+      "documentation": "https://theroyallab.github.io/tabbyAPI",
+      "version": 1
+     },
+     "koboldai": {
+      "name": "KoboldAI API",
+      "relative_url": "/api",
+      "documentation": "https://theroyallab.github.io/tabbyAPI",
+      "version": 1
+     }
+    }
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "TabbyAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/v1/models": {},
+     "/v1/model": {},
+     "/v1/model/load": {},
+     "/props": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "TabbyAPI",
+  "models": [],
+  "loaded": [],
+  "quant": "",
+  "context": 0
+ }
+}

@@ -1,0 +1,157 @@
+{
+ "engine": "TabbyAPI",
+ "sources": [
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/router.py",
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/types/model.py",
+  "https://github.com/theroyallab/tabbyAPI/blob/main/endpoints/core/utils/model.py"
+ ],
+ "port": 5000,
+ "process": "python (start.bat or main.py)",
+ "note": "owned_by is 'tabbyAPI'; /.well-known/serviceinfo names it even when it wants a key; without a key check /v1/models lists the whole model folder and only the loaded row has max_model_len; /v1/model is the loaded one with cache_mode (that is the KV cache, not the quantisation); no quantisation field: the folder name usually says exl2 or exl3 and bpw; port shared with Text Generation WebUI",
+ "routes": {
+  "/v1/models": {
+   "json": {
+    "object": "list",
+    "data": [
+     {
+      "id": "Llama-3.2-1B-Instruct-exl3-6.0bpw",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "tabbyAPI",
+      "logging": null,
+      "parameters": null,
+      "meta": {
+       "n_ctx_train": 131072,
+       "n_ctx": null,
+       "n_vocab": 128256,
+       "n_embd": 2048,
+       "size": 0
+      },
+      "max_model_len": null
+     },
+     {
+      "id": "Qwen3-8B-exl3-4.0bpw",
+      "object": "model",
+      "created": 1766534400,
+      "owned_by": "tabbyAPI",
+      "logging": null,
+      "parameters": null,
+      "meta": {
+       "n_ctx_train": 40960,
+       "n_ctx": 8192,
+       "n_vocab": 151936,
+       "n_embd": 4096,
+       "size": 4831838208
+      },
+      "max_model_len": 8192
+     }
+    ]
+   }
+  },
+  "/v1/model": {
+   "json": {
+    "id": "Qwen3-8B-exl3-4.0bpw",
+    "object": "model",
+    "created": 1766534400,
+    "owned_by": "tabbyAPI",
+    "logging": null,
+    "parameters": {
+     "max_seq_len": 8192,
+     "cache_size": 8192,
+     "cache_mode": "FP16",
+     "rope_scale": 1.0,
+     "rope_alpha": 1.0,
+     "max_batch_size": 1,
+     "chunk_size": 2048,
+     "prompt_template": "chat_template",
+     "prompt_template_content": "",
+     "use_vision": false,
+     "draft": null
+    },
+    "meta": {
+     "n_ctx_train": 40960,
+     "n_ctx": 8192,
+     "n_vocab": 151936,
+     "n_embd": 4096,
+     "size": 4831838208
+    },
+    "max_model_len": 8192
+   }
+  },
+  "/props": {
+   "json": {
+    "total_slots": 1,
+    "model_path": "models/Qwen3-8B-exl3-4.0bpw",
+    "chat_template": "",
+    "default_generation_settings": {
+     "n_ctx": 8192
+    },
+    "modalities": {
+     "vision": false
+    }
+   }
+  },
+  "/health": {
+   "json": {
+    "status": "healthy",
+    "issues": []
+   }
+  },
+  "/.well-known/serviceinfo": {
+   "json": {
+    "version": 0.1,
+    "software": {
+     "name": "TabbyAPI",
+     "repository": "https://github.com/theroyallab/tabbyAPI",
+     "homepage": "https://github.com/theroyallab/tabbyAPI"
+    },
+    "api": {
+     "openai": {
+      "name": "OpenAI API",
+      "relative_url": "/v1",
+      "documentation": "https://theroyallab.github.io/tabbyAPI",
+      "version": 1
+     },
+     "koboldai": {
+      "name": "KoboldAI API",
+      "relative_url": "/api",
+      "documentation": "https://theroyallab.github.io/tabbyAPI",
+      "version": 1
+     }
+    }
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "TabbyAPI",
+     "version": "0.1.0"
+    },
+    "paths": {
+     "/health": {},
+     "/v1/models": {},
+     "/v1/model": {},
+     "/v1/model/load": {},
+     "/props": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  },
+  "/metrics": {
+   "text": "# HELP tabbyapi:tokens_predicted_total Number of generation tokens processed\n# TYPE tabbyapi:tokens_predicted_total counter\ntabbyapi:tokens_predicted_total 0\n# HELP tabbyapi:requests_processing Number of requests processing\n# TYPE tabbyapi:requests_processing gauge\ntabbyapi:requests_processing 0\n# HELP tabbyapi:model_info The loaded model, in its model_name label\n# TYPE tabbyapi:model_info gauge\ntabbyapi:model_info{model_name=\"Qwen3-8B-exl3-4.0bpw\"} 1\n"
+  }
+ },
+ "expect": {
+  "name": "TabbyAPI",
+  "models": [
+   "Llama-3.2-1B-Instruct-exl3-6.0bpw",
+   "Qwen3-8B-exl3-4.0bpw"
+  ],
+  "loaded": [
+   "Qwen3-8B-exl3-4.0bpw"
+  ],
+  "quant": "EXL3",
+  "context": 8192
+ }
+}

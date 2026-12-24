@@ -18,6 +18,34 @@ public sealed class DemoHub : ITelemetryHub
     private static ProviderInfo Srv(string name, int port, int models) => new() { Id = name.ToLowerInvariant(), Name = name, Url = "http://127.0.0.1:" + port, Models = models };
     private static Diagnostic Note(string level, string title, string detail) => new() { Level = level, Title = title, Detail = detail };
 
+    // other PCs of the simulated network (--demo=cluster): name, address, source, GPUs, RAM, engine, model, tok/s
+    private static readonly (string Name, string Address, string Source, string Gpu, int Cards, double CardGb, double RamGb, string Engine, string Model, double Tps)[] Peers =
+    [
+        ("WORKSTATION", "192.168.1.21", "app", "NVIDIA GeForce RTX 3090", 2, 24, 128, "vLLM", "org/Example-32B-Instruct", 58),
+        ("RENDER-NODE", "192.168.1.22", "app", "AMD Radeon RX 7900 XTX", 1, 24, 64, "LM Studio", "gemma3:27b", 34),
+        ("LAPTOP", "192.168.1.35", "app", "Intel(R) Arc(TM) Graphics", 1, 0.13, 16, "Ollama", "gemma3:4b", 13),
+        ("192.168.1.40", "192.168.1.40", "engine", "", 0, 0, 0, "llama.cpp", "llama3.3:8b", 0),
+    ];
+    private readonly bool _cluster;
+
+    private List<MachineInfo> Machines(double t)
+    {
+        var all = new List<MachineInfo> { new() { Id = "self", Name = "THIS-PC", Address = "192.168.1.10", Self = true, Online = true, Source = "app", Cpu = CpuName, CpuPct = _hw?.CpuPct ?? 0,
+            RamUsedGb = _hw?.RamUsedGb ?? 0, RamTotalGb = _pc.RamGb, Engines = _pc.Servers.Select(p => p.Name).ToList(), Models = _loaded ? [ModelName] : [], Installed = 6, Tps = CurrentTps, LatencyMs = 0,
+            Gpus = Gpus.Select(g => new MachineGpu { Name = g.Name, VramUsedGb = g.VramUsedGb, VramTotalGb = g.VramTotalGb, Load = g.Utilization, TempC = double.IsFinite(g.TempC) ? g.TempC : -1 }).ToList() } };
+        if (!_cluster) return all;
+        for (int i = 0; i < Peers.Length; i++)
+        {
+            var p = Peers[i];
+            bool app = p.Source == "app", busy = app && Math.Sin(t / (5 + i * 2) + i * 2) > 0;
+            double load = busy ? 82 + 6 * Math.Sin(t + i) : 3;
+            all.Add(new MachineInfo { Id = "peer" + i, Name = p.Name, Address = p.Address, Online = true, Source = p.Source, CpuPct = app ? 6 + load / 5 : -1, RamTotalGb = p.RamGb, RamUsedGb = p.RamGb * 0.4,
+                Engines = [p.Engine], Models = [p.Model], Installed = 3 + i, Tps = busy ? p.Tps * (1 + 0.06 * Math.Sin(t * 2 + i)) : 0, LatencyMs = 1.5 + i,
+                Gpus = Enumerable.Range(0, p.Cards).Select(g => new MachineGpu { Name = p.Gpu, VramTotalGb = p.CardGb, VramUsedGb = p.CardGb * 0.8, Load = load, TempC = p.CardGb > 1 ? 45 + load / 4 : -1 }).ToList() });
+        }
+        return all;
+    }
+
     private static Pc Profile(string key) => key.ToLowerInvariant() switch
     {
         "lab" => new("NVIDIA GeForce RTX 3090", "NVIDIA", 4, 24, null, 255.6, 38, Hw("AMD Threadripper 7970X", 32, 64, 4001, 8, "DDR5", 5200, "Example TRX50", "", "Example SSD 4.0 TB", "Example SSD 4.0 TB", "Example HDD 16.0 TB"),
@@ -58,6 +86,7 @@ public sealed class DemoHub : ITelemetryHub
     private long _id = 1000;
     private string _req = "";
     private readonly List<GenRecord> _recent = new();
+    private readonly List<AgentEvent> _events = new();
     private readonly Dictionary<string, ModelStat> _stats = new();
     private readonly SessionStats _session = new() { StartedAt = Unix() - 3600 };
     private TaskCompletionSource<GenRecord>? _bench;
@@ -65,7 +94,9 @@ public sealed class DemoHub : ITelemetryHub
     public DemoHub(string profile)
     {
         _pc = Profile(profile);
+        _cluster = profile.Equals("cluster", StringComparison.OrdinalIgnoreCase);
         foreach (var k in Series.All) _series[k] = new SeriesBuffer(12500);
+        Notice("ok", "PC READY", $"{_pc.Servers.Length} engines, {_pc.Servers.Sum(p => p.Models)} models, {_pc.Cards + (_pc.Integrated == null ? 0 : 1)} GPUs (simulated)");
         _stats["gemma3:27b"] = new ModelStat { Model = "gemma3:27b", Runs = 14, AvgTps = 21.4, BestTps = 24.9, AvgTtftMs = 690, AvgPrefillTps = 820, TotalTokens = 9120 };
         _stats["qwen3-coder:30b"] = new ModelStat { Model = "qwen3-coder:30b", Runs = 9, AvgTps = 52.8, BestTps = 61.2, AvgTtftMs = 310, AvgPrefillTps = 1640, TotalTokens = 7311 };
         _stats["llama3.3:8b"] = new ModelStat { Model = "llama3.3:8b", Runs = 22, AvgTps = 118.6, BestTps = 131.0, AvgTtftMs = 120, AvgPrefillTps = 4100, TotalTokens = 15400 };
@@ -253,6 +284,11 @@ public sealed class DemoHub : ITelemetryHub
                     M("nomic-embed-text:latest", 0.27, "F16", "137M", "nomic-bert"),
                 }.DistinctBy(m => m.Name).ToList(),
                 Diagnostics = _loaded ? _pc.Notes.ToList() : new() { Note("info", "NO MODEL IN VRAM", "Load a model or send a prompt.") },
+                Assistant = !_loaded ? new() { Level = "info", Headline = "No model in memory.", Detail = "Load a model or send a prompt." }
+                    : new() { Headline = _gen ? $"{ModelName} is writing." : $"{ModelName} is ready.",
+                        Detail = $"{_pc.Servers[0].Name} // {_pc.Quant} // {_pc.Params} // " + (_pc.ModelRam > 0.05 ? string.Create(CultureInfo.InvariantCulture, $"{_pc.ModelVram / Size * 100:0}% on the GPU") : "entirely on the GPU") },
+                Events = new(_events),
+                Machines = Machines(Now), Network = new() { Enabled = _cluster, Code = _cluster ? "DEMO-DEMO-DEMO" : "" },
                 Recent = new(_recent),
                 ModelStats = _stats.Values.Select(Copy).OrderByDescending(m => m.Runs).ToList(),
                 Session = new SessionStats { TotalTokens = _session.TotalTokens, TotalRequests = _session.TotalRequests, AvgTps = _session.AvgTps, PeakTps = _session.PeakTps, StartedAt = _session.StartedAt },
@@ -263,6 +299,7 @@ public sealed class DemoHub : ITelemetryHub
         BackendStateChanged?.Invoke(st);
     }
 
+    private void Notice(string level, string title, string detail) => _events.Insert(0, new AgentEvent { Id = _events.Count + 1, Ts = Unix(), Level = level, Title = title, Detail = detail });
     private double Size => _pc.ModelVram + _pc.ModelRam;
     private InstalledModel M(string n, double gb, string q, string p, string f, string provider = "Ollama") => new()
     {
@@ -277,12 +314,12 @@ public sealed class DemoHub : ITelemetryHub
         switch (path)
         {
             case "/api/monitor/unload":
-                lock (_lock) { _loaded = false; if (_gen) FinishGen(Now, true); }
+                lock (_lock) { _loaded = false; Notice("info", "MODEL UNLOADED", ModelName); if (_gen) FinishGen(Now, true); }
                 PublishState();
                 return (true, "Model unloaded from memory");
             case "/api/monitor/load":
                 await Task.Delay(1500);
-                lock (_lock) { _loaded = true; _nextGen = Now + 3; }
+                lock (_lock) { _loaded = true; Notice("ok", "MODEL LOADED", $"{ModelName}, {_pc.Quant}"); _nextGen = Now + 3; }
                 PublishState();
                 return (true, "Model loaded");
             case "/api/monitor/benchmark":

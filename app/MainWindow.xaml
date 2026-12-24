@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:NeuralTelemetry.Controls"
+        xmlns:n="clr-namespace:NeuralTelemetry.Controls.Neural"
         Title="Neural Telemetry" Width="1440" Height="900" MinWidth="1100" MinHeight="700"
         WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}" FontFamily="{StaticResource FontUi}" FontSize="11"
@@ -160,6 +161,7 @@
                     <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="05" Content="SYSTEM" Checked="Nav_Checked" ToolTip="Everything detected in this PC" />
                     <RadioButton x:Name="NavAdvisor" Style="{StaticResource NavItem}" Tag="06" Content="ADVISOR" Checked="Nav_Checked" ToolTip="Advice for this PC and questions to your local model" />
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="07" Content="SETTINGS" Checked="Nav_Checked" ToolTip="Settings" />
+                    <RadioButton x:Name="NavNeural" Style="{StaticResource NavItem}" Tag="08" Content="NEURAL" Checked="Nav_Checked" ToolTip="Live animations of this PC and its model, full size" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -172,6 +174,7 @@
             </Grid.RowDefinitions>
 
             <!-- Offline banner -->
+            <StackPanel>
             <Border x:Name="Banner" Visibility="Collapsed" Margin="12,10,12,0" Padding="0" Background="#000000" BorderBrush="#F4F4F4" BorderThickness="1">
                 <StackPanel Orientation="Horizontal">
                     <Border Background="{StaticResource White}" Padding="8,4">
@@ -181,6 +184,8 @@
                     <TextBlock x:Name="BannerText" FontWeight="Bold" Foreground="{StaticResource White}" Margin="10,0,0,0" VerticalAlignment="Center" Text="BACKEND OFFLINE — STARTING…" />
                 </StackPanel>
             </Border>
+            <c:AssistantBar x:Name="AssistantLineBar" Margin="14,9,14,0" Height="38" />
+            </StackPanel>
 
             <!-- ============ DASHBOARD ============ -->
             <Grid x:Name="PageDash" Grid.Row="1" Margin="12,10,12,12">
@@ -378,10 +383,12 @@
                             <ColumnDefinition Width="*" MinWidth="300" />
                         </Grid.ColumnDefinitions>
                         <c:HudPanel x:Name="HeroPanel" Title="SIGNAL // FIELD" Padding="1,0,1,1">
+                            <Grid>
                             <Grid ClipToBounds="True">
-                                <c:SignalField x:Name="Field" />
+                                <c:SignalField x:Name="Field" Visibility="Collapsed" />
+                                <n:NeuralStage x:Name="Stage" AutomationProperties.Name="Animation of this PC and its model. The same figures are in the panels around it." />
                                 <!-- live readout -->
-                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0" Background="#D8000000" BorderBrush="#3A3A3A" BorderThickness="1" Padding="10,6,12,6" CacheMode="{StaticResource Cache}">
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0" Background="#D8000000" BorderBrush="#3A3A3A" BorderThickness="1" Padding="10,6,12,6" CacheMode="{StaticResource Cache}" IsHitTestVisible="False">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource Inverted}">
@@ -401,7 +408,7 @@
                                     </StackPanel>
                                 </Border>
                                 <!-- model pill, centred below the hubs like the LCD -->
-                                <Grid>
+                                <Grid x:Name="HeroPill" Visibility="Collapsed">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="1.15*" />
                                         <RowDefinition Height="Auto" />
@@ -411,7 +418,15 @@
                                         <TextBlock x:Name="HeroModel" Text="NO MODEL LOADED" FontSize="11" Foreground="{StaticResource White}" MaxWidth="420" TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </Grid>
-                                <TextBlock x:Name="HeroFoot" CacheMode="{StaticResource Cache}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,5" Padding="5,1" FontSize="9.5" Background="#D0000000" Foreground="#8A8A8A" Text="" />
+                                <TextBlock x:Name="HeroFoot" CacheMode="{StaticResource Cache}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,5" Padding="5,1" FontSize="9.5" Background="#D0000000" Foreground="#8A8A8A" Text="" IsHitTestVisible="False" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-21,12,0">
+                                <TextBlock x:Name="HeroCost" Style="{StaticResource Caps}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Time to draw one frame on the processor" />
+                                <Button Style="{StaticResource BtnSmall}" Content="&lt;" Padding="7,0" Click="PrevScene_Click" ToolTip="Previous animation" AutomationProperties.Name="Previous animation" />
+                                <TextBlock x:Name="HeroScene" FontSize="10" FontWeight="Bold" Foreground="{StaticResource White}" Width="96" TextAlignment="Center" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource BtnSmall}" Content="&gt;" Padding="7,0" Click="NextScene_Click" ToolTip="Next animation" AutomationProperties.Name="Next animation" />
+                                <Button Style="{StaticResource BtnSmall}" Content="EXPAND" Padding="7,0" Margin="6,0,0,0" Click="Expand_Click" ToolTip="Open the animation full size" />
+                            </StackPanel>
                             </Grid>
                         </c:HudPanel>
                         <c:HudPanel x:Name="LogPanel" Grid.Column="2" Title="AGENT.LOG" Meta="TAIL -F" Ruler="True" Padding="10,6,12,6" CacheMode="{StaticResource Cache}">
@@ -496,7 +511,7 @@
                                     <StackPanel>
                                         <DockPanel Margin="0,5,0,0">
                                             <TextBlock x:Name="ModelProvider" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
-                                            <TextBlock Style="{StaticResource KvLabel}" Text="SERVER" Margin="14,0,0,0" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="ENGINE" Margin="14,0,0,0" />
                                         </DockPanel>
                                         <DockPanel Margin="0,5,0,0">
                                             <TextBlock x:Name="ModelCtx" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
@@ -605,7 +620,7 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="80" /><ColumnDefinition Width="100" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" ToolTip="{Binding Name}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" ToolTip="{Binding About}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
                                                 <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Provider}" ToolTip="{Binding Provider}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" Foreground="{StaticResource Muted}" />
                                                 <TextBlock Grid.Column="2" Style="{StaticResource Td}" Text="{Binding Params}" Foreground="{StaticResource Muted}" />
                                                 <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Quant}" Foreground="{StaticResource Muted}" />
@@ -867,6 +882,41 @@
                             <TextBlock x:Name="GpusEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No GPU detected: models run on the CPU." />
                         </StackPanel>
                     </c:HudPanel>
+                    <c:HudPanel Title="MACHINES" Ruler="True" Padding="12,8,14,8" Margin="0,10,0,0">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.6*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="1.6*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="NAME" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="GPU" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Th}" Text="VRAM" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="ENGINE / MODEL" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="TOK/S" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Th}" Text="STATE" />
+                            </Grid>
+                            <ItemsControl x:Name="MachineList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}">
+                                            <Grid ToolTip="{Binding About}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.6*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="1.6*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Gpu}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Td}" Text="{Binding Vram}" />
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Runs}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" Foreground="{StaticResource Muted}" />
+                                                <TextBlock Grid.Column="4" Style="{StaticResource Td}" Text="{Binding Tps}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="5" Style="{StaticResource Td}" Text="{Binding State}" Foreground="{StaticResource White}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="MachinesHint" Style="{StaticResource Label}" Margin="4,10" TextWrapping="Wrap" TextTrimming="None" Text="Other PCs appear here when you turn on MY NETWORK in SETTINGS." />
+                        </StackPanel>
+                    </c:HudPanel>
                     <c:HudPanel Title="INVENTORY" Ruler="True" Padding="16,10,20,10" Margin="0,10,0,0">
                         <TextBlock x:Name="SystemText" Style="{StaticResource Body}" LineHeight="21" TextWrapping="Wrap" TextTrimming="None" />
                     </c:HudPanel>
@@ -889,7 +939,7 @@
                     <TextBlock Style="{StaticResource PageTitle}" Text="ADVISOR" />
                     <TextBlock Style="{StaticResource Caps}" Text="  // LOCAL.ONLY" VerticalAlignment="Center" Margin="0,4,0,0" />
                 </StackPanel>
-                <c:HudPanel Grid.Row="1" Title="ASK YOUR MODEL" Padding="14,10,14,12">
+                <c:HudPanel Grid.Row="1" Title="ASK THE ASSISTANT" Padding="14,10,14,12">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                             <Button x:Name="AskBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="ASK" Click="Ask_Click" IsDefault="True" MinWidth="90" Margin="8,0,0,0" />
@@ -897,7 +947,7 @@
                         </DockPanel>
                         <ScrollViewer x:Name="AskScroll" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="AskLog">
-                                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" TextTrimming="None" Text="Ask about this PC: which model to use, why it is slow, what is filling the VRAM. The model in memory answers from the live data. Nothing leaves your computer, and it cannot change anything. Local models can be wrong: check important answers against the figures." />
+                                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" TextTrimming="None" Text="Ask about this PC: which model to use, why it is slow, what is filling the VRAM. The model in memory answers from the live data; without one, the assistant answers the common questions by itself. Nothing leaves your computer, and it cannot change anything. Local models can be wrong: check important answers against the figures." />
                             </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
@@ -907,6 +957,31 @@
                         <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=DiagList}" ItemTemplate="{Binding ItemTemplate, ElementName=DiagList}" />
                     </ScrollViewer>
                 </c:HudPanel>
+            </Grid>
+
+            <!-- ============ NEURAL ============ -->
+            <Grid x:Name="PageNeural" Grid.Row="1" Margin="12,10,12,12" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="0.34*" MinHeight="150" MaxHeight="300" />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,10">
+                    <CheckBox x:Name="AutoSceneBox" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="AutoScene_Click" ToolTip="Change animation every 20 seconds" AutomationProperties.Name="Change animation every 20 seconds" />
+                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caps}" Text="AUTO" VerticalAlignment="Center" Margin="10,0,8,0" />
+                    <Border Style="{StaticResource SegHost}" HorizontalAlignment="Left">
+                        <WrapPanel x:Name="SceneTabs" />
+                    </Border>
+                </DockPanel>
+                <c:HudPanel x:Name="NeuralPanel" Grid.Row="1" Title="NEURAL" Padding="1,0,1,1">
+                    <Grid ClipToBounds="True">
+                        <c:SignalField x:Name="PageField" Visibility="Collapsed" />
+                        <n:NeuralStage x:Name="PageStage" ToolTipService.InitialShowDelay="1500" ToolTip="Drag to turn, wheel to zoom, double-click to reset" AutomationProperties.Name="Animation of this PC and its model. The same figures are on the dashboard." />
+                        <TextBlock x:Name="NeuralFoot" CacheMode="{StaticResource Cache}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,5" Padding="5,1" FontSize="9.5" Background="#D0000000" Foreground="#8A8A8A" IsHitTestVisible="False" />
+                    </Grid>
+                </c:HudPanel>
+                <n:NeuralStage x:Name="Deck" Grid.Row="3" Fps="20" IsHitTestVisible="False" AutomationProperties.Name="Small live instruments. The same figures are on the dashboard." />
             </Grid>
 
             <!-- ============ SETTINGS ============ -->
@@ -980,6 +1055,18 @@
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="WIDGET OPACITY" />
                                     <TextBlock Style="{StaticResource Label}" Text="Transparency of the compact window." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1C1C1C" />
+                            <DockPanel Margin="0,12">
+                                <CheckBox x:Name="OptNetwork" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Network_Click" AutomationProperties.Name="My network" />
+                                <StackPanel DockPanel.Dock="Right" x:Name="NetworkCodeRow" Orientation="Horizontal" Margin="16,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <TextBox x:Name="NetworkCode" Width="250" MaxLength="64" Background="#000000" Foreground="{StaticResource White}" CaretBrush="{StaticResource White}" BorderBrush="#4A4A4A" FontFamily="{StaticResource FontMono}" FontSize="12" Padding="6,5" AutomationProperties.Name="Code of my network" />
+                                    <Button Style="{StaticResource BtnSmall}" Content="USE CODE" Click="NetworkCode_Click" Margin="6,0,0,0" Padding="8,4" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="MY NETWORK" />
+                                    <TextBlock x:Name="NetworkText" Style="{StaticResource Label}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
                                 </StackPanel>
                             </DockPanel>
                             <Border Height="1" Background="#1C1C1C" />

@@ -8,15 +8,17 @@ using System.Windows.Shell;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using NeuralTelemetry.Controls;
+using NeuralTelemetry.Controls.Neural;
 using NeuralTelemetry.Core;
 
 namespace NeuralTelemetry;
 
 // Row view-models for the list pages (plain immutable data; rebuilt only when the content key changes).
-public sealed record ModelRow(string Name, string Params, string Quant, string Size, string Fit, Brush FitBg, Brush FitFg, Visibility ActiveVis, string Action, bool IsActive, bool Enabled, string AutoName, string Provider, Visibility ActionVis, string Url);
+public sealed record ModelRow(string Name, string Params, string Quant, string Size, string Fit, Brush FitBg, Brush FitFg, Visibility ActiveVis, string Action, bool IsActive, bool Enabled, string AutoName, string Provider, Visibility ActionVis, string Url, string About);
 public sealed record StatRow(string Model, string Runs, string Avg, GridLength Bar, GridLength Rest, string Best, string Ttft, string Prefill);
 public sealed record RecRow(string Time, string Model, string Endpoint, string Prompt, string Completion, string Ttft, string Tps, string Prefill, string Duration);
 public sealed record ProcRow(int Pid, string PidText, string Name, string Vram, GridLength Bar, GridLength Rest);
+public sealed record MachineRow(string Name, string Gpu, string Vram, string Runs, string Tps, string State, string About);
 public sealed record GpuRow(string Name, string Vram, GridLength Bar, GridLength Rest, string Load, string Temp, string Power, string Action, bool CanSelect);
 public sealed record DiagRow(Brush Dot, string Title, string Detail);
 
@@ -58,9 +60,8 @@ public partial class MainWindow : Window
     // agent.log feed state
     private bool _logSeeded;
     private bool? _logConn;
-    private readonly Dictionary<string, string> _logProviders = new();
-    private HashSet<string>? _logModels;
-    private readonly HashSet<string> _logDiags = new();
+    private double _logEventTs;
+    private readonly List<(string role, string content)> _chat = new(); // questions and answers of this session, so follow-ups make sense
 
     private static readonly Brush OkB = Pal.WhiteB, WarnB = Pal.B(Pal.C("#BDBDBD")), CritB = Pal.CritB, DimB = Pal.DimB, IdleB = Pal.B(Pal.C("#9A9A9A"));
 
@@ -129,7 +130,15 @@ public partial class MainWindow : Window
         GpuShort.Text = _hub.GpuName.Replace("NVIDIA ", "").Replace("GeForce ", "").Replace("(TM)", "").Replace("(R)", "").ToUpperInvariant();
         NvmlText.Text = _hub.GpuSource switch { "NVML" => "NVML 20HZ", "WINDOWS" => "WIN COUNTERS", _ => "NO GPU SENSOR" };
         ProxyPortText.Text = ":" + BackendClient.ProxyPort; BackendPortText.Text = ":" + BackendClient.MonitorPort;
-        HeroFoot.Text = "1 PULSE = 1 TOKEN  //  BRIDGE = PCIe RX/TX  //  LIT THREADS = MEMORY USED  //  GPU PULSES = UTIL";
+        for (int i = 0; i < SceneList.All.Length; i++)
+        {
+            int n = i;
+            var tab = new RadioButton { Content = SceneList.All[i].Name, GroupName = "scene", Style = (Style)FindResource("Seg") };
+            tab.Checked += (_, _) => { if (_scene != n) SetScene(n); }; // Checked, not Click: screen readers select without clicking
+            SceneTabs.Children.Add(tab);
+        }
+        AutoSceneBox.IsChecked = st.AutoScene;
+        SetScene(SceneList.IndexOf(st.Scene), false);
 
         _hub.BackendStateChanged += OnBackendState;
         _hub.ConnectionChanged += OnConnection;
@@ -142,8 +151,15 @@ public partial class MainWindow : Window
 
     private NumText N(TextBlock tb, int dec, string suffix = "") { var n = new NumText(tb, dec, suffix); _nums.Add(n); return n; }
 
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        Deck.Scene = new DeckScene { Dpi = (float)newDpi.DpiScaleX };
+    }
+
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
+        Deck.Scene = new DeckScene { Dpi = (float)VisualTreeHelper.GetDpi(this).DpiScaleX };
         _live.AddRange(Live.Descendants<ILive>(this));
         Log("SYS", "neural telemetry online // " + (_hub is DemoHub ? "DEMO HUB (simulated data)" : "LIVE HUB"), true);
         Log("GPU", _hub.GpuName + " // source: " + _hub.GpuSource.ToLowerInvariant());
@@ -209,9 +225,41 @@ public partial class MainWindow : Window
         UptimeText.Text = string.Create(Fmt.Inv, $"{(int)up.TotalHours:00}:{up.Minutes:00}:{up.Seconds:00}");
         FpsText.Text = _frames + " FPS";
         _frames = 0;
-        if (Field.IsVisible && Field.BufferWidth > 0)
-            HeroPanel.Meta = string.Create(Fmt.Inv, $"{Field.BufferWidth}x{Field.BufferHeight} PX  //  {Field.CostMs:0.0} MS/FRAME");
+        if (PageDash.IsVisible) HeroCost.Text = string.Create(Fmt.Inv, $"{(Stage.IsVisible ? Stage.CostMs : Field.CostMs):0.0} MS");
+        if (PageNeural.IsVisible)
+            NeuralPanel.Meta = PageStage.IsVisible ? string.Create(Fmt.Inv, $"{PageStage.BufferWidth}x{PageStage.BufferHeight} PX  //  {PageStage.CostMs:0.0} MS/FRAME") : string.Create(Fmt.Inv, $"{PageField.CostMs:0.0} MS/FRAME");
+        if (App.Settings.AutoScene && (PageDash.IsVisible || PageNeural.IsVisible) && ++_sceneSecs >= 20) SetScene(_scene + 1, false);
     }
+
+    // =====================================================================
+    // Animations: the dashboard and the NEURAL page show the same scene
+    // =====================================================================
+    private int _scene, _sceneSecs;
+
+    private async void SetScene(int index, bool save = true)
+    {
+        _scene = (index + SceneList.All.Length) % SceneList.All.Length;
+        _sceneSecs = 0;
+        var (name, create) = SceneList.All[_scene];
+        Stage.Visibility = PageStage.Visibility = create != null ? Visibility.Visible : Visibility.Collapsed;
+        Field.Visibility = PageField.Visibility = HeroPill.Visibility = create == null ? Visibility.Visible : Visibility.Collapsed;
+        HeroPanel.Title = NeuralPanel.Title = "NEURAL // " + name;
+        HeroScene.Text = string.Create(Fmt.Inv, $"{name} {_scene + 1:00}/{SceneList.All.Length}");
+        if (create == null) HeroFoot.Text = NeuralFoot.Text = "1 PULSE = 1 TOKEN  //  BRIDGE = PCIe RX/TX  //  LIT THREADS = MEMORY USED  //  GPU PULSES = UTIL";
+        ((RadioButton)SceneTabs.Children[_scene]).IsChecked = true;
+        if (save) { App.Settings.Scene = name; App.Settings.Save(); }
+        if (create == null) return;
+        int mine = _scene;
+        var (small, big) = await Task.Run(() => (create(), create())); // building thousands of nodes takes a moment; one instance per stage
+        if (mine != _scene) return;
+        Stage.Scene = small; PageStage.Scene = big;
+        HeroFoot.Text = NeuralFoot.Text = small.Legend;
+    }
+
+    private void PrevScene_Click(object sender, RoutedEventArgs e) => SetScene(_scene - 1);
+    private void NextScene_Click(object sender, RoutedEventArgs e) => SetScene(_scene + 1);
+    private void Expand_Click(object sender, RoutedEventArgs e) => NavNeural.IsChecked = true;
+    private void AutoScene_Click(object sender, RoutedEventArgs e) { App.Settings.AutoScene = AutoSceneBox.IsChecked == true; _sceneSecs = 0; App.Settings.Save(); }
 
     private void UpdateTargets(double now)
     {
@@ -323,7 +371,7 @@ public partial class MainWindow : Window
     }
 
     // =====================================================================
-    // agent.log: real events only (generations, streams, model residency, links, diagnostics, actions)
+    // agent.log: real events only (what the assistant noticed, generations, streams, actions)
     // =====================================================================
     private void Log(string tag, string text, bool hi = false, DateTime? at = null)
     {
@@ -346,26 +394,11 @@ public partial class MainWindow : Window
             foreach (var r in s.Recent.Where(Sane).Take(8).Reverse())
                 Log("GEN", GenLine(r), false, DateTimeOffset.FromUnixTimeMilliseconds((long)(r.Ts * 1000)).LocalDateTime);
         }
-        foreach (var p in s.Providers) if (_logProviders.TryAdd(p.Url, p.Name)) Log("LINK", $"{p.Name} {PortOf(p)} online // {p.Models} models");
-        foreach (var (url, name) in _logProviders.Where(k => s.Providers.All(p => p.Url != k.Key)).ToArray()) { _logProviders.Remove(url); Log("LINK", name + " offline", true); }
-
-        var names = s.LoadedModels.Select(m => m.Name).ToHashSet();
-        if (_logModels == null)
-        {
-            foreach (var m in s.LoadedModels) Log("MDL", "resident " + Short(m.Name) + (m.SizeGb > 0 ? " // " + Fmt.Gb(m.SizeGb) + " GB" : "") + (m.SplitKnown ? " // " + Fmt.Num(m.GpuPct, 0) + "% gpu" : ""));
-        }
-        else
-        {
-            foreach (var m in s.LoadedModels) if (!_logModels.Contains(m.Name)) Log("LOAD", Short(m.Name) + (m.SizeGb > 0 ? " // " + Fmt.Gb(m.SizeGb) + " GB" : "") + (m.SplitKnown ? " // " + Fmt.Num(m.GpuPct, 0) + "% gpu" : ""), true);
-            foreach (var n in _logModels) if (!names.Contains(n)) Log("UNLD", Short(n) + " evicted from memory", true);
-        }
-        _logModels = names;
-
-        var keys = s.Diagnostics.Select(d => d.Level + "|" + d.Title).ToHashSet();
-        foreach (var d in s.Diagnostics)
-            if (!_logDiags.Contains(d.Level + "|" + d.Title))
-                Log("DIAG", "[" + d.Level.ToUpperInvariant() + "] " + d.Title, d.Level is "warn" or "crit");
-        _logDiags.Clear(); _logDiags.UnionWith(keys);
+        foreach (var e in s.Events.Where(e => e.Ts > _logEventTs).Reverse())
+            Log(e.Level switch { "ok" => "OK", "warn" => "WARN", "crit" => "CRIT", _ => "INFO" }, e.Title + " // " + e.Detail, e.Level is "warn" or "crit",
+                DateTimeOffset.FromUnixTimeMilliseconds((long)(e.Ts * 1000)).LocalDateTime);
+        _logEventTs = Math.Max(_logEventTs, s.Events.Count > 0 ? s.Events[0].Ts : 0);
+        AssistantLineBar.Say(s.Assistant);
     }
 
     // =====================================================================
@@ -441,7 +474,7 @@ public partial class MainWindow : Window
         }
 
         // installed models
-        string mk = conn + string.Join("|", s.InstalledModels.Select(m => m.Name + m.Provider + m.Active + _modelBusy.Contains(m.Name) + m.Fit + m.SizeGb));
+        string mk = conn + string.Join("|", s.InstalledModels.Select(m => m.Name + m.Provider + m.Active + _modelBusy.Contains(m.Name) + m.Fit + m.SizeGb + m.Quant + m.Params + m.Task + m.Format));
         if (mk != _modelsKey)
         {
             _modelsKey = mk;
@@ -449,13 +482,14 @@ public partial class MainWindow : Window
             {
                 bool busy = _modelBusy.Contains(m.Name);
                 bool hybrid = m.Fit.Length > 0 && !m.Fit.Contains("100%");
-                return new ModelRow(m.Name, Or(m.Params, "–"), Or(m.Quant, "–"), m.SizeGb > 0 ? Fmt.Gb(m.SizeGb) + " GB" : "–",
+                return new ModelRow(m.Name, Or(m.Params, "–"), Or(m.Quant, Or(m.Format, "–")), m.SizeGb > 0 ? Fmt.Gb(m.SizeGb) + " GB" : "–",
                     m.Fit.Length == 0 ? "–" : m.Fit.ToUpperInvariant(),
                     Pal.BlackB, hybrid ? Pal.B(Pal.C("#8A8A8A")) : Pal.WhiteB,
                     m.Active ? Visibility.Visible : Visibility.Hidden,
                     busy ? (m.Active ? "UNLOADING…" : "LOADING…") : m.Active ? "UNLOAD" : "LOAD", m.Active, !busy && conn,
                     (m.Active ? "Unload " : "Load ") + m.Name, m.Provider,
-                    m.CanManage ? Visibility.Visible : Visibility.Hidden, m.Url);
+                    m.CanManage ? Visibility.Visible : Visibility.Hidden, m.Url,
+                        string.Join("  //  ", new[] { m.Name, m.Task, m.Family, m.Format, m.ContextMax > 0 ? Fmt.Num(m.ContextMax, 0) + " tokens of context" : "" }.Where(x => x.Length > 0)));
             }).ToArray();
             ModelsSubtitle.Text = $"{s.InstalledModels.Count} models served by your local servers or found on disk. FIT is estimated for this PC.";
             ModelsEmpty.Visibility = s.InstalledModels.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -548,6 +582,11 @@ public partial class MainWindow : Window
                     Fmt.Num(g.Utilization, 0) + "%", Fmt.Num(g.TempC, 0) + " °C", Fmt.Num(g.PowerW, 0) + " W", g.Monitored ? "ON DASHBOARD" : "MONITOR", !g.Monitored);
             }).ToArray();
 
+        MachinesHint.Visibility = s.Machines.Count < 2 ? Visibility.Visible : Visibility.Collapsed;
+        MachinesHint.Text = s.Network.Enabled ? "Looking for other PCs: turn on MY NETWORK there too, with the same code." : "Other PCs appear here when you turn on MY NETWORK in SETTINGS.";
+        if (PageSystem.IsVisible) MachineList.ItemsSource = s.Machines.Select(Row).ToArray();
+        UpdateNetwork(s.Network);
+
         var pc = s.Hardware;
         double ram = _hub.LatestHw?.RamTotalGb ?? double.NaN;
         var rows = new (string Key, string Value)[]
@@ -560,6 +599,42 @@ public partial class MainWindow : Window
         };
         string text = string.Join("\n", rows.Where(r => r.Value.Length > 0).Select(r => r.Key.PadRight(10) + r.Value));
         if (text != _systemKey) SystemText.Text = _systemKey = text;
+    }
+
+    private static MachineRow Row(MachineInfo m)
+    {
+        double total = m.Gpus.Sum(g => g.VramTotalGb), used = m.Gpus.Sum(g => g.VramUsedGb), load = m.Gpus.Count > 0 ? m.Gpus.Max(g => g.Load) : -1;
+        string gpu = string.Join(", ", m.Gpus.GroupBy(g => g.Name).Select(g => (g.Count() > 1 ? g.Count() + " x " : "") + g.Key));
+        var about = new[] { m.Address, m.Cpu, m.CpuPct >= 0 ? "CPU " + Fmt.Num(m.CpuPct, 0) + "%" : "", load >= 0 ? "GPU " + Fmt.Num(load, 0) + "%" : "",
+            m.RamTotalGb > 0 ? $"RAM {Fmt.Gb(m.RamUsedGb)} / {Fmt.Gb(m.RamTotalGb)} GB" : "", m.Installed > 0 ? m.Installed + " models" : "", m.LatencyMs > 0 ? Fmt.Num(m.LatencyMs, 1) + " ms away" : "",
+            m.Source switch { "engine" => "Only its LLM server is visible: run this program there to see its hardware", "worker" => "Lends its hardware to an engine on this PC", _ => "" } };
+        return new MachineRow(m.Name + (m.Self ? " (this PC)" : ""), Or(gpu, "–"), total > 0 ? $"{Fmt.Gb(used)} / {Fmt.Gb(total)} GB" : "–",
+            Or(string.Join(", ", m.Engines) + (m.Models.Count > 0 ? " // " + string.Join(", ", m.Models.Select(Short)) : ""), "–"), m.Tps >= 0.05 ? Fmt.Num(m.Tps, 1) : "–",
+            !m.Online ? "OFFLINE" : m.Tps >= 0.05 ? "WRITING" : m.Source == "worker" ? "WORKER" : "ONLINE", string.Join("\n", about.Where(x => x.Length > 0)));
+    }
+
+    // =====================================================================
+    // My network: the backend owns the switch and the code
+    // =====================================================================
+    private string _networkShown = "?";
+
+    private void UpdateNetwork(NetworkInfo n)
+    {
+        OptNetwork.IsChecked = n.Enabled;
+        NetworkCodeRow.Visibility = n.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        NetworkText.Text = n.Problem.Length > 0 ? n.Problem : n.Enabled ? "Write this code in the same place on your other PCs, or paste theirs here."
+            : "Shows your other PCs that run this program, and looks for LLM servers near you. Off: nothing is sent or received.";
+        if (n.Code == _networkShown || NetworkCode.IsKeyboardFocused) return; // do not overwrite what is being typed
+        NetworkCode.Text = _networkShown = n.Code;
+    }
+
+    private async void Network_Click(object sender, RoutedEventArgs e) => await SetNetwork(OptNetwork.IsChecked == true, null);
+    private async void NetworkCode_Click(object sender, RoutedEventArgs e) { _networkShown = "?"; await SetNetwork(true, NetworkCode.Text.Trim()); }
+
+    private async Task SetNetwork(bool on, string? code)
+    {
+        var (ok, msg) = await _hub.PostActionAsync("/api/monitor/network", code == null ? new { enabled = on } : new { enabled = on, code });
+        if (!ok) { Toast(msg, false); UpdateNetwork(_hub.Backend.Network); }
     }
 
     private static string Or(string s, string fallback) => string.IsNullOrWhiteSpace(s) ? fallback : s;
@@ -616,6 +691,7 @@ public partial class MainWindow : Window
         PageSystem.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageAdvisor.Visibility = NavAdvisor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NavAdvisor.IsChecked == true) AskBox.Focus();
+        PageNeural.Visibility = NavNeural.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -769,11 +845,12 @@ public partial class MainWindow : Window
         AskBox.Clear();
         AddAsk("YOU", q);
         var reply = AddAsk("···", "THINKING…");
-        var (ok, msg) = await _hub.PostActionAsync("/api/monitor/ask", new { question = q, live = LiveSummary() });
+        var (ok, msg) = await _hub.PostActionAsync("/api/monitor/ask", new { question = q, live = LiveSummary(), history = _chat.TakeLast(8).Select(m => new { m.role, m.content }) });
         string text = msg, who = "AI";
         if (ok)
-            try { using var doc = System.Text.Json.JsonDocument.Parse(msg); text = doc.RootElement.GetProperty("answer").GetString() ?? ""; who = "AI // " + Short(doc.RootElement.GetProperty("model").GetString() ?? ""); }
+            try { using var doc = System.Text.Json.JsonDocument.Parse(msg); text = doc.RootElement.GetProperty("answer").GetString() ?? ""; who = "ASSISTANT // " + Short(doc.RootElement.GetProperty("model").GetString() ?? ""); }
             catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException) { }
+        if (ok) { _chat.Add(("user", q)); _chat.Add(("assistant", text)); }
         reply.Tag.Text = ok ? who : "ERR";
         reply.Body.Text = text;
         AskBtn.IsEnabled = true;

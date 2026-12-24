@@ -1,0 +1,51 @@
+{
+ "engine": "GPUStack",
+ "sources": [
+  "https://github.com/gpustack/gpustack/blob/main/gpustack/server/app.py",
+  "https://github.com/gpustack/gpustack/blob/main/gpustack/routes/openai.py",
+  "https://github.com/gpustack/gpustack/blob/main/gpustack/routes/probes.py",
+  "https://github.com/gpustack/gpustack/blob/main/gpustack/config/config.py"
+ ],
+ "port": 80,
+ "process": "gpustack start",
+ "note": "A manager: it starts vLLM, SGLang and others on its workers and forwards to them. Without a key /v1/models is 401, but title 'GPUStack' in /openapi.json, /version (version, git_commit) and /healthz are open. With a key, owned_by is 'gpustack' and the list has only models with a ready instance. /v1-openai is the old prefix.",
+ "routes": {
+  "/v1/models": {
+   "status": 401
+  },
+  "/healthz": {
+   "json": "ok"
+  },
+  "/readyz": {
+   "json": "ok"
+  },
+  "/version": {
+   "json": {
+    "version": "2.0.0",
+    "git_commit": "0a1b2c3"
+   }
+  },
+  "/openapi.json": {
+   "json": {
+    "openapi": "3.1.0",
+    "info": {
+     "title": "GPUStack",
+     "version": "2.0.0"
+    },
+    "paths": {
+     "/healthz": {},
+     "/version": {},
+     "/v1/models": {},
+     "/v1/chat/completions": {}
+    }
+   }
+  }
+ },
+ "expect": {
+  "name": "GPUStack",
+  "models": [],
+  "loaded": [],
+  "quant": "",
+  "context": 0
+ }
+}

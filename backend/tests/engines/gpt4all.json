@@ -1,0 +1,77 @@
+{
+  "engine": "GPT4All",
+  "sources": [
+    "https://github.com/nomic-ai/gpt4all/blob/main/gpt4all-chat/src/server.cpp",
+    "https://github.com/nomic-ai/gpt4all/blob/main/gpt4all-chat/src/mysettings.cpp"
+  ],
+  "port": 4891,
+  "process": "gpt4all.exe",
+  "note": "owned_by is always 'humanity', which is distinctive. Lists every installed model by display name; it does not say which is loaded, nor quantisation, context or VRAM. The local server is off by default and only answers on 127.0.0.1. No health or version route.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "Llama 3 8B Instruct",
+            "object": "model",
+            "created": 0,
+            "owned_by": "humanity",
+            "root": "Llama 3 8B Instruct",
+            "parent": null,
+            "permissions": [
+              {
+                "id": "placeholder",
+                "object": "model_permission",
+                "created": 0,
+                "allow_create_engine": false,
+                "allow_sampling": false,
+                "allow_logprobs": false,
+                "allow_search_indices": false,
+                "allow_view": true,
+                "allow_fine_tuning": false,
+                "organization": "*",
+                "group": null,
+                "is_blocking": false
+              }
+            ]
+          },
+          {
+            "id": "Phi-3 Mini Instruct",
+            "object": "model",
+            "created": 0,
+            "owned_by": "humanity",
+            "root": "Phi-3 Mini Instruct",
+            "parent": null,
+            "permissions": [
+              {
+                "id": "placeholder",
+                "object": "model_permission",
+                "created": 0,
+                "allow_create_engine": false,
+                "allow_sampling": false,
+                "allow_logprobs": false,
+                "allow_search_indices": false,
+                "allow_view": true,
+                "allow_fine_tuning": false,
+                "organization": "*",
+                "group": null,
+                "is_blocking": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "name": "GPT4All",
+    "models": [
+      "Llama 3 8B Instruct",
+      "Phi-3 Mini Instruct"
+    ],
+    "loaded": [],
+    "quant": "",
+    "context": 0
+  }
+}

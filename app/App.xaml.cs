@@ -72,6 +72,8 @@ public sealed class AppSettings
     public int MaxFps { get; set; } = 60;   // 0 = monitor refresh rate
     public bool Smooth { get; set; } = true;
     public bool ShowFill { get; set; } = true;
+    public string Scene { get; set; } = "BRAIN";   // animation on the dashboard and on the NEURAL page
+    public bool AutoScene { get; set; }            // change it every 20 seconds
     public string Gpu { get; set; } = "";   // name of the monitored GPU, "" = automatic
     public bool AlwaysOnTop { get; set; }
     public bool WidgetAtStartup { get; set; }

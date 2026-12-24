@@ -1,0 +1,119 @@
+{
+  "engine": "LM Studio",
+  "sources": [
+    "https://lmstudio.ai/docs/developer/rest/endpoints",
+    "https://github.com/zed-industries/zed/blob/main/crates/lmstudio/src/lmstudio.rs",
+    "https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/618"
+  ],
+  "port": 1234,
+  "process": "LM Studio.exe",
+  "note": "/api/v0/models gives state (loaded, loading, not-loaded), quantization, arch and compatibility_type; loaded_context_length appears once loaded. An unknown path answers 200 with an 'error' text, not 404, so a 200 alone proves nothing. /v1/models may list every downloaded model. No size, no VRAM.",
+  "routes": {
+    "/v1/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "meta-llama-3.1-8b-instruct",
+            "object": "model",
+            "owned_by": "organization_owner"
+          },
+          {
+            "id": "qwen2-vl-7b-instruct",
+            "object": "model",
+            "owned_by": "organization_owner"
+          },
+          {
+            "id": "text-embedding-nomic-embed-text-v1.5",
+            "object": "model",
+            "owned_by": "organization_owner"
+          }
+        ]
+      }
+    },
+    "/api/v0/models": {
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "meta-llama-3.1-8b-instruct",
+            "object": "model",
+            "type": "llm",
+            "publisher": "lmstudio-community",
+            "arch": "llama",
+            "compatibility_type": "gguf",
+            "quantization": "Q4_K_M",
+            "state": "loaded",
+            "max_context_length": 131072,
+            "loaded_context_length": 4096
+          },
+          {
+            "id": "qwen2-vl-7b-instruct",
+            "object": "model",
+            "type": "vlm",
+            "publisher": "mlx-community",
+            "arch": "qwen2_vl",
+            "compatibility_type": "mlx",
+            "quantization": "4bit",
+            "state": "not-loaded",
+            "max_context_length": 32768
+          },
+          {
+            "id": "text-embedding-nomic-embed-text-v1.5",
+            "object": "model",
+            "type": "embeddings",
+            "publisher": "nomic-ai",
+            "arch": "nomic-bert",
+            "compatibility_type": "gguf",
+            "quantization": "Q4_0",
+            "state": "not-loaded",
+            "max_context_length": 2048
+          }
+        ]
+      }
+    },
+    "/health": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /health)"
+      }
+    },
+    "/props": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /props)"
+      }
+    },
+    "/metrics": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /metrics)"
+      }
+    },
+    "/api/tags": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /api/tags)"
+      }
+    },
+    "/api/version": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /api/version)"
+      }
+    },
+    "/openapi.json": {
+      "json": {
+        "error": "Unexpected endpoint or method. (GET /openapi.json)"
+      }
+    }
+  },
+  "expect": {
+    "name": "LM Studio",
+    "models": [
+      "meta-llama-3.1-8b-instruct",
+      "qwen2-vl-7b-instruct",
+      "text-embedding-nomic-embed-text-v1.5"
+    ],
+    "loaded": [
+      "meta-llama-3.1-8b-instruct"
+    ],
+    "quant": "Q4_K_M",
+    "context": 4096
+  }
+}
