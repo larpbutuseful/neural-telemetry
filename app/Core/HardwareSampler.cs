@@ -271,7 +271,8 @@ public sealed class HardwareSampler : IDisposable
             for (bool ok = Process32FirstW(snap, ref e); ok; ok = Process32NextW(snap, ref e))
             {
                 var exe = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(e.ExeFile);
-                if (_counters != null && _counters.VramByPid.TryGetValue(e.ProcessId, out double bytes) && bytes >= 1048576)
+                if (_counters != null && _counters.VramByPid.TryGetValue(e.ProcessId, out double bytes) && bytes >= 1048576
+                    && !(bytes > _monitored?.UsedGb * 1073741824.0)) // Windows sometimes keeps counting memory that was freed: nobody uses more than is in use
                     procs.Add(new GpuProc { Pid = (int)e.ProcessId, Name = exe.ToString(), VramMb = bytes / 1048576 });
 
                 bool maybeGpt4All = exe.Equals("chat.exe", StringComparison.OrdinalIgnoreCase);

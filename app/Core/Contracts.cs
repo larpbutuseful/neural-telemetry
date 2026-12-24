@@ -141,7 +141,7 @@ public sealed class InstalledModel
 public sealed record GpuInfo(string Name, string Vendor, double VramUsedGb, double VramTotalGb, double Utilization, double TempC, double PowerW, bool Monitored);
 
 public sealed class GpuProc { public int Pid { get; set; } public string Name { get; set; } = ""; public double VramMb { get; set; } }
-public sealed class MachineGpu { public string Name { get; set; } = ""; public double VramUsedGb { get; set; } public double VramTotalGb { get; set; } public double Load { get; set; } = -1; public double TempC { get; set; } = -1; }
+public sealed class MachineGpu { private string _name = ""; public string Name { get => _name; set => _name = System.Text.RegularExpressions.Regex.Replace(value ?? "", @" #\d+$", ""); } /* equal cards are counted, not numbered */ public double VramUsedGb { get; set; } public double VramTotalGb { get; set; } public double Load { get; set; } = -1; public double TempC { get; set; } = -1; }
 
 /// <summary>A PC on the user's network, this one included. Figures it does not share are -1 (0 for memory sizes).</summary>
 public sealed class MachineInfo

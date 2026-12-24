@@ -38,7 +38,7 @@ def inventory() -> Dict[str, Any]:
     if sys.platform != "win32":
         return {}
     try:
-        out = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", INVENTORY], capture_output=True, timeout=30,
+        out = subprocess.run([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", INVENTORY], capture_output=True, timeout=30,
                              creationflags=subprocess.CREATE_NO_WINDOW).stdout
         return summarise(json.loads(out.decode("utf-8")))
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

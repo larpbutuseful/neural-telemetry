@@ -700,7 +700,17 @@ public partial class MainWindow : Window
         bool compact = ActualWidth < 1300;
         RightCol.Width = new GridLength(compact ? 290 : 320);
         TpsBig.FontSize = compact ? 38 : 46;
+        GpuPcie.FontSize = compact ? 9 : 11;
+        HeroFoot.Visibility = compact ? Visibility.Collapsed : Visibility.Visible; // the NEURAL page shows it in full
+        SysTag.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        ModelChipText.MaxWidth = compact ? 200 : 300;
         NavFooter.Visibility = ActualWidth < 1150 ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var rows in new[] { VramRows, RamRows, GpuRows }) // no room for the labels: the marks, units and tooltips stay
+        {
+            ((Grid)rows.Parent).ColumnDefinitions[0].Width = new GridLength(compact ? 82 : 104);
+            rows.Margin = new Thickness(compact ? 3 : 12, 0, 0, 0);
+            foreach (var row in rows.Children.OfType<DockPanel>()) row.Children[^1].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     protected override void OnStateChanged(EventArgs e)

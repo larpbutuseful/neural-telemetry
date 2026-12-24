@@ -93,7 +93,7 @@
                     </Grid>
                     <TextBlock Text="NEURAL" FontSize="13" FontWeight="Bold" Foreground="{StaticResource White}" Margin="9,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Text=" // TELEMETRY" FontSize="13" Foreground="{StaticResource Dim}" VerticalAlignment="Center" />
-                    <TextBlock Text="SYS.MON v2 // NODE 0x1F" FontSize="9.5" Foreground="#4A4A4A" Margin="12,2,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SysTag" Text="SYS.MON v2 // NODE 0x1F" FontSize="9.5" Foreground="#4A4A4A" Margin="12,2,0,0" VerticalAlignment="Center" />
                     <Border Style="{StaticResource Chip}" Margin="16,0,0,0" Padding="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Model currently in memory">
                         <StackPanel Orientation="Horizontal">
                             <Border Background="{StaticResource White}" Padding="5,0" Margin="0,0,0,0">
@@ -233,15 +233,15 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel ToolTip="WRITE: average generation speed of the running (or last) request">
-                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE AVG" />
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="AVG" />
                                         <TextBlock x:Name="TpsAvg" Style="{StaticResource StatValue}" Text="–" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" ToolTip="WRITE tok/s of the last completed request">
-                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE LAST" />
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="LAST" />
                                         <TextBlock x:Name="TpsLast" Style="{StaticResource StatValue}" Text="–" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" ToolTip="Highest WRITE tok/s recorded this session">
-                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE PEAK" />
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="PEAK" />
                                         <TextBlock x:Name="TpsPeak" Style="{StaticResource StatValue}" Text="–" />
                                     </StackPanel>
                                 </Grid>
@@ -280,18 +280,18 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <c:RingGauge x:Name="VramRing" Height="104" VerticalAlignment="Center" Unit="GB" />
-                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                        <DockPanel Margin="0,0,0,7">
+                                    <StackPanel x:Name="VramRows" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <DockPanel Margin="0,0,0,7" ToolTip="Video memory used by the model">
                                             <Rectangle Width="7" Height="7" Fill="{StaticResource White}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="VramModel" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
                                             <TextBlock Style="{StaticResource KvLabel}" Text="MODEL" />
                                         </DockPanel>
-                                        <DockPanel Margin="0,0,0,7">
+                                        <DockPanel Margin="0,0,0,7" ToolTip="Video memory used by everything else">
                                             <Rectangle Width="7" Height="7" Fill="{x:Static c:Pal.HatchB}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="VramOther" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
                                             <TextBlock Style="{StaticResource KvLabel}" Text="OTHER" />
                                         </DockPanel>
-                                        <DockPanel>
+                                        <DockPanel ToolTip="Free memory">
                                             <Rectangle Width="7" Height="7" Stroke="#4A4A4A" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="VramFree" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
                                             <TextBlock Style="{StaticResource KvLabel}" Text="FREE" />
@@ -311,7 +311,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <c:RingGauge x:Name="RamRing" Height="104" VerticalAlignment="Center" Unit="GB" />
-                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel x:Name="RamRows" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                         <DockPanel Margin="0,0,0,7" ToolTip="Memory used by the local LLM server processes">
                                             <Rectangle Width="7" Height="7" Fill="{StaticResource White}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="RamLlm" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
@@ -322,7 +322,7 @@
                                             <TextBlock x:Name="RamModel" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
                                             <TextBlock Style="{StaticResource KvLabel}" Text="WEIGHTS" />
                                         </DockPanel>
-                                        <DockPanel>
+                                        <DockPanel ToolTip="Free memory">
                                             <Rectangle Width="7" Height="7" Stroke="#4A4A4A" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="RamFree" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
                                             <TextBlock Style="{StaticResource KvLabel}" Text="FREE" />
@@ -342,7 +342,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <c:RingGauge x:Name="GpuRing" Height="104" VerticalAlignment="Center" ShowPercent="True" Total="100" />
-                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel x:Name="GpuRows" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                         <DockPanel Margin="0,0,0,6">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                                 <Ellipse x:Name="TempDot" Width="5" Height="5" Fill="{StaticResource Crit}" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed" />
