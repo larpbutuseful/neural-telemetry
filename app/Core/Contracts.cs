@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+
+namespace NeuralTelemetry.Core;
+
+/// <summary>One hardware sample, taken locally (NVML or Windows counters + Win32) every ~50 ms.</summary>
+public sealed record HwSample(
+    double T,              // hub clock seconds (TelemetryHub.Now) when sampled. Any unavailable metric is NaN.
+    double VramUsedGb, double VramTotalGb,
+    double GpuUtil,        // 0..100
+    double MemCtrlUtil,    // 0..100 (VRAM bandwidth utilisation)
+    double TempC, double PowerW, double PowerLimitW,
+    double SmClockMhz, double MemClockMhz,
+    double PcieRxMBs, double PcieTxMBs,
+    double FanPct,
+    double RamUsedGb, double RamTotalGb,
+    double CpuPct,
+    double LlmRamGb);   // summed working set of the local LLM server processes
+
+/// <summary>Thread-safe ring buffer of (t, v). Writer: background thread; reader: UI thread.</summary>
+public sealed class SeriesBuffer
+{
+    private readonly double[] _t, _v;
+    private int _head, _count;
+    private readonly object _lock = new();
+    public SeriesBuffer(int capacity) { _t = new double[capacity]; _v = new double[capacity]; }
+    public int Capacity => _t.Length;
+
+    public void Add(double t, double v)
+    {
+        lock (_lock)
+        {
+            _t[_head] = t; _v[_head] = v;
+            _head = (_head + 1) % _t.Length;
+            if (_count < _t.Length) _count++;
+        }
+    }
+
+    public double LastValue { get { lock (_lock) return _count == 0 ? 0 : _v[(_head - 1 + _t.Length) % _t.Length]; } }
+
+    /// <summary>Copies points with t >= tFrom (oldest first) into the caller's lists (cleared first).</summary>
+    public void CopySince(double tFrom, List<double> ts, List<double> vs)
+    {
+        ts.Clear(); vs.Clear();
+        lock (_lock)
+        {
+            int start = (_head - _count + _t.Length) % _t.Length;
+            for (int i = 0; i < _count; i++)
+            {
+                int k = (start + i) % _t.Length;
+                if (_t[k] < tFrom) continue;
+                ts.Add(_t[k]); vs.Add(_v[k]);
+            }
+        }
+    }
+}
+
+public static class Series
+{
+    // Keys for ITelemetryHub.Get(key). All sampled at hardware rate (~20 Hz), 10 minutes kept.
+    public const string Vram = "vram_gb", Ram = "ram_gb", LlmRam = "llm_ram_gb",
+        Tps = "tps", GpuUtil = "gpu_util", MemCtrl = "mem_ctrl", Cpu = "cpu",
+        Power = "power_w", Temp = "temp_c", PcieRx = "pcie_rx", PcieTx = "pcie_tx", SmClock = "sm_clock";
+    public static readonly string[] All = { Vram, Ram, LlmRam, Tps, GpuUtil, MemCtrl, Cpu, Power, Temp, PcieRx, PcieTx, SmClock };
+}
+
+// ---------- Backend (backend/server.py, /ws) DTOs. JSON is snake_case: use Json.Options. ----------
+public static class Json
+{
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
+    };
+}
+
+public sealed class LoadedModel
+{
+    public string Url { get; set; } = "";   // server that holds it
+    public string Name { get; set; } = "";
+    public double SizeGb { get; set; }
+    public double VramGb { get; set; }
+    public double RamGb { get; set; }       // size - vram (offloaded to system RAM)
+    public double GpuPct { get; set; }
+    public double CpuPct { get; set; }
+    public int ContextLength { get; set; }
+    public string ExpiresAt { get; set; } = "";
+    public string Family { get; set; } = "";
+    public string Params { get; set; } = "";
+    public string Quant { get; set; } = "";
+    public string Provider { get; set; } = "";
+    public bool SplitKnown { get; set; }    // false when the provider does not report its VRAM/RAM split
+    public bool CanManage { get; set; }     // provider supports unload through the backend
+}
+
+/// <summary>Static inventory, read once by the backend. Empty until it is ready.</summary>
+public sealed class HardwareInfo
+{
+    public string Cpu { get; set; } = "";
+    public int Cores { get; set; }
+    public int Threads { get; set; }
+    public int CpuMhz { get; set; }
+    public int RamModules { get; set; }
+    public string RamType { get; set; } = "";
+    public int RamMts { get; set; }
+    public string Board { get; set; } = "";
+    public List<string> Gpus { get; set; } = new();
+    public string Npu { get; set; } = "";
+    public List<string> Disks { get; set; } = new();
+    public string Os { get; set; } = "";
+}
+
+public sealed class ProviderInfo
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
+    public int Models { get; set; }
+}
+
+public sealed class InstalledModel
+{
+    public string Url { get; set; } = "";   // server that has it, "" for a file on disk
+    public string Name { get; set; } = "";
+    public double SizeGb { get; set; }
+    public string Quant { get; set; } = "";
+    public string Params { get; set; } = "";
+    public string Family { get; set; } = "";
+    public bool Active { get; set; }
+    public string Fit { get; set; } = "";
+    public string Provider { get; set; } = "";   // provider name, or where the file was found when no server owns it
+    public bool CanManage { get; set; }          // load/unload supported
+}
+
+/// <summary>One physical GPU. Metrics the driver does not expose are NaN.</summary>
+public sealed record GpuInfo(string Name, string Vendor, double VramUsedGb, double VramTotalGb, double Utilization, double TempC, double PowerW, bool Monitored);
+
+public sealed class GpuProc { public int Pid { get; set; } public string Name { get; set; } = ""; public double VramMb { get; set; } }
+public sealed class Diagnostic { public string Level { get; set; } = "ok"; public string Title { get; set; } = ""; public string Detail { get; set; } = ""; }
+
+public sealed class GenRecord
+{
+    public long Id { get; set; }
+    public double Ts { get; set; }          // unix epoch seconds
+    public string Model { get; set; } = "";
+    public string Endpoint { get; set; } = "";
+    public int PromptTokens { get; set; }
+    public int CompletionTokens { get; set; }
+    public double TtftMs { get; set; }
+    public double DurationS { get; set; }
+    public double TokPerS { get; set; }
+    public double PeakTokPerS { get; set; }
+    public double PrefillTokPerS { get; set; }
+}
+
+public sealed class ModelStat
+{
+    public string Model { get; set; } = "";
+    public int Runs { get; set; }
+    public double AvgTps { get; set; }
+    public double BestTps { get; set; }
+    public double AvgTtftMs { get; set; }
+    public double AvgPrefillTps { get; set; }
+    public long TotalTokens { get; set; }
+}
+
+public sealed class SessionStats
+{
+    public long TotalTokens { get; set; }
+    public int TotalRequests { get; set; }
+    public double AvgTps { get; set; }      // tokens / generation time this session
+    public double PeakTps { get; set; }
+    public double StartedAt { get; set; }   // unix epoch
+}
+
+/// <summary>{"type":"state"} — sent on connect and every 1 s.</summary>
+public sealed class BackendState
+{
+    public string Status { get; set; } = "IDLE";   // IDLE | GENERATING
+    public int ActiveRequests { get; set; }
+    public bool LlmOnline { get; set; }
+    public List<ProviderInfo> Providers { get; set; } = new();
+    public string CurrentModel { get; set; } = "-";
+    public List<LoadedModel> LoadedModels { get; set; } = new();
+    public List<InstalledModel> InstalledModels { get; set; } = new();
+    public List<Diagnostic> Diagnostics { get; set; } = new();
+    public List<GenRecord> Recent { get; set; } = new();
+    public List<ModelStat> ModelStats { get; set; } = new();
+    public SessionStats Session { get; set; } = new();
+    public HardwareInfo Hardware { get; set; } = new();
+    public GenRecord? Last { get; set; }
+}
+
+/// <summary>{"type":"tok"} — sent at most every ~33 ms while generating.</summary>
+public sealed class TokTick
+{
+    public double T { get; set; }            // unix epoch
+    public string Req { get; set; } = "";
+    public string Model { get; set; } = "";
+    public int Tokens { get; set; }          // completion tokens so far in this request
+    public int PromptTokens { get; set; }    // if known (0 otherwise)
+    public double LiveTps { get; set; }      // sliding-window tok/s
+    public double AvgTps { get; set; }       // tokens / time since first token
+    public double TtftMs { get; set; }
+    public int Active { get; set; }          // active requests
+}
+
+/// <summary>Everything the UI needs. Implemented by TelemetryHub and DemoHub.</summary>
+public interface ITelemetryHub : IDisposable
+{
+    double Now { get; }                      // monotonic seconds since hub start (Stopwatch)
+    SeriesBuffer Get(string seriesKey);      // see Series.*
+    HwSample? LatestHw { get; }
+    string GpuName { get; }
+    string GpuSource { get; }                // "NVML", "WINDOWS" (performance counters) or "NONE"
+    string CpuName { get; }
+    IReadOnlyList<GpuInfo> Gpus { get; }     // every GPU in the PC, refreshed about once per second
+    IReadOnlyList<GpuProc> GpuProcs { get; } // per-process dedicated VRAM, refreshed about once per second
+
+    BackendState Backend { get; }            // last "state" message (never null)
+    TokTick? LiveGen { get; }                // last tok tick of the running generation, null when idle
+    bool BackendConnected { get; }
+    string BackendProblem { get; }           // why the backend cannot start, "" when there is nothing to report
+    double CurrentTps { get; }               // smoothed live tok/s right now (0 when idle)
+
+    // Events are raised on BACKGROUND threads — UI must marshal with Dispatcher.BeginInvoke.
+    event Action<BackendState>? BackendStateChanged;
+    event Action<GenRecord>? GenerationFinished;
+    event Action<bool>? ConnectionChanged;
+
+    void Start();                            // starts sampler + backend client (launches the backend if down)
+    System.Threading.Tasks.Task<(bool ok, string message)> PostActionAsync(string path, object payload);
+}

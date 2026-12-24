@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+build/
+*.spec
+__pycache__/
+.pytest_cache/
+.venv/
+.vs/
+.vscode/
+*.user
+*.db
+*.log

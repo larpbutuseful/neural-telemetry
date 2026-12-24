@@ -1,0 +1,1020 @@
+<Window x:Class="NeuralTelemetry.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:NeuralTelemetry.Controls"
+        Title="Neural Telemetry" Width="1440" Height="900" MinWidth="1100" MinHeight="700"
+        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}" FontFamily="{StaticResource FontUi}" FontSize="11"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" UseAeroCaptionButtons="False" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="StatLabel" TargetType="TextBlock" BasedOn="{StaticResource Caps}" />
+        <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource Num}">
+            <!-- regular weight: small bold Consolas closes the 5 into a 6 (15.5 read as 16.6) -->
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{StaticResource White}" />
+            <Setter Property="Margin" Value="0,1,0,0" />
+        </Style>
+        <Style x:Key="KvValue" TargetType="TextBlock" BasedOn="{StaticResource Num}">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{StaticResource White}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="KvLabel" TargetType="TextBlock" BasedOn="{StaticResource Caps}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+        </Style>
+        <Style x:Key="Th" TargetType="TextBlock" BasedOn="{StaticResource Caps}">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Td" TargetType="TextBlock" BasedOn="{StaticResource Num}">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Row" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#1A1A1A" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#0F0F10" />
+                    <Setter Property="BorderBrush" Value="#4A4A4A" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource White}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="PageNum" TargetType="Border" BasedOn="{StaticResource Inverted}">
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+        <Style x:Key="HeadRight" TargetType="FrameworkElement">
+            <!-- sits in the HudPanel header band (padding top 8 + header 22) -->
+            <Setter Property="Margin" Value="0,-28,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="30" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ================= TITLE BAR ================= -->
+        <Border Grid.Row="0" Background="#000000" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" CacheMode="{StaticResource Cache}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <Grid Width="12" Height="12" VerticalAlignment="Center">
+                        <Ellipse x:Name="StatusGlow" Width="12" Height="12" Fill="{x:Static c:Pal.Halo}" Opacity="0" />
+                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Dim}" />
+                    </Grid>
+                    <TextBlock Text="NEURAL" FontSize="13" FontWeight="Bold" Foreground="{StaticResource White}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text=" // TELEMETRY" FontSize="13" Foreground="{StaticResource Dim}" VerticalAlignment="Center" />
+                    <TextBlock Text="SYS.MON v2 // NODE 0x1F" FontSize="9.5" Foreground="#4A4A4A" Margin="12,2,0,0" VerticalAlignment="Center" />
+                    <Border Style="{StaticResource Chip}" Margin="16,0,0,0" Padding="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Model currently in memory">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="{StaticResource White}" Padding="5,0" Margin="0,0,0,0">
+                                <TextBlock Text="MDL" FontSize="10" FontWeight="Bold" Foreground="#000000" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="ModelChipText" Text="NO MODEL" FontSize="11" Foreground="{StaticResource White}" Margin="8,0,0,0" MaxWidth="300" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <StackPanel x:Name="ProviderChips" Orientation="Horizontal" />
+                    <Border Style="{StaticResource Chip}" Margin="6,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" x:Name="ChipProxy">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="DotProxy" Width="6" Height="6" Fill="{StaticResource Dim}" VerticalAlignment="Center" />
+                            <TextBlock Text="PROXY" FontSize="10.5" FontWeight="Bold" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ProxyPortText" FontSize="10" Foreground="{StaticResource Dim}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chip}" Margin="6,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" x:Name="ChipBackend">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="DotBackend" Width="6" Height="6" Fill="{StaticResource Dim}" VerticalAlignment="Center" />
+                            <TextBlock Text="BACKEND" FontSize="10.5" FontWeight="Bold" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="BackendPortText" FontSize="10" Foreground="{StaticResource Dim}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="0,0,8,0" />
+                    <Button x:Name="WidgetBtn" Style="{StaticResource IconBtn}" Content="&#xE8A7;" ToolTip="Open / close the compact widget" Click="WidgetBtn_Click"
+                            WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Widget" />
+                    <ToggleButton x:Name="PinBtn" Style="{StaticResource IconBtn}" Content="&#xE718;" ToolTip="Always on top" Click="PinBtn_Click"
+                                  WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Always on top" Margin="4,0,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal">
+                    <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" Click="Min_Click" ToolTip="Minimize" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize" />
+                    <Button x:Name="MaxBtn" Style="{StaticResource CaptionBtn}" Content="&#xE922;" Click="Max_Click" ToolTip="Maximize" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Maximize" />
+                    <Button Style="{StaticResource CloseBtn}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= NAV STRIP ================= -->
+        <Border Grid.Row="1" Background="#000000" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" CacheMode="{StaticResource Cache}">
+            <DockPanel Margin="12,0,14,0">
+                <StackPanel DockPanel.Dock="Right" x:Name="NavFooter" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="GpuTotal" Style="{StaticResource Caps}" />
+                    <TextBlock x:Name="GpuNameText" Style="{StaticResource Caps}" Foreground="{StaticResource Muted}" Text="GPU" />
+                    <TextBlock Style="{StaticResource Caps}" Text="  //  " />
+                    <TextBlock x:Name="NvmlText" Style="{StaticResource Caps}" Text="" />
+                    <TextBlock Style="{StaticResource Caps}" Text="  //  UP " />
+                    <TextBlock x:Name="UptimeText" Style="{StaticResource Caps}" Foreground="{StaticResource Muted}" Text="00:00:00" />
+                    <TextBlock Style="{StaticResource Caps}" Text="  //  " />
+                    <TextBlock x:Name="FpsText" Style="{StaticResource Caps}" Foreground="{StaticResource Muted}" Text="– FPS" ToolTip="Measured UI frame rate" />
+                    <TextBlock Style="{StaticResource Caps}" Text="  //  " />
+                    <TextBlock x:Name="ClockText" Style="{StaticResource Caps}" FontWeight="Bold" Foreground="{StaticResource White}" Text="00:00:00" />
+                </StackPanel>
+                <StackPanel x:Name="Nav" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="NavDash" Style="{StaticResource NavItem}" Tag="01" Content="DASHBOARD" IsChecked="True" Checked="Nav_Checked" ToolTip="Live dashboard" />
+                    <RadioButton x:Name="NavModels" Style="{StaticResource NavItem}" Tag="02" Content="MODELS" Checked="Nav_Checked" ToolTip="Installed models and performance" />
+                    <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" Tag="03" Content="HISTORY" Checked="Nav_Checked" ToolTip="Generation history" />
+                    <RadioButton x:Name="NavProcs" Style="{StaticResource NavItem}" Tag="04" Content="GPU.PROC" Checked="Nav_Checked" ToolTip="Processes using VRAM" />
+                    <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="05" Content="SYSTEM" Checked="Nav_Checked" ToolTip="Everything detected in this PC" />
+                    <RadioButton x:Name="NavAdvisor" Style="{StaticResource NavItem}" Tag="06" Content="ADVISOR" Checked="Nav_Checked" ToolTip="Advice for this PC and questions to your local model" />
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="07" Content="SETTINGS" Checked="Nav_Checked" ToolTip="Settings" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= BODY ================= -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Offline banner -->
+            <Border x:Name="Banner" Visibility="Collapsed" Margin="12,10,12,0" Padding="0" Background="#000000" BorderBrush="#F4F4F4" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                    <Border Background="{StaticResource White}" Padding="8,4">
+                        <TextBlock x:Name="BannerIcon" Text="WARN" FontWeight="Bold" Foreground="#000000" VerticalAlignment="Center" />
+                    </Border>
+                    <Ellipse x:Name="BannerDot" Width="6" Height="6" Fill="{StaticResource Crit}" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    <TextBlock x:Name="BannerText" FontWeight="Bold" Foreground="{StaticResource White}" Margin="10,0,0,0" VerticalAlignment="Center" Text="BACKEND OFFLINE — STARTING…" />
+                </StackPanel>
+            </Border>
+
+            <!-- ============ DASHBOARD ============ -->
+            <Grid x:Name="PageDash" Grid.Row="1" Margin="12,10,12,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition x:Name="RightCol" Width="320" />
+                </Grid.ColumnDefinitions>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="168" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="1.5*" MinHeight="230" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="*" MinHeight="190" />
+                    </Grid.RowDefinitions>
+
+                    <!-- KPI row -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.1*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- TOK/S stats -->
+                        <c:HudPanel Title="TOK/S // STATS" CacheMode="{StaticResource Cache}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Border x:Name="GenPill" Style="{StaticResource Badge}" Background="#000000" Margin="0,-28,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="6,0">
+                                    <TextBlock x:Name="GenPillText" Text="IDLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Muted}" />
+                                </Border>
+                                <Grid Grid.Row="0" Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel ToolTip="WRITE: average generation speed of the running (or last) request">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE AVG" />
+                                        <TextBlock x:Name="TpsAvg" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" ToolTip="WRITE tok/s of the last completed request">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE LAST" />
+                                        <TextBlock x:Name="TpsLast" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" ToolTip="Highest WRITE tok/s recorded this session">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE PEAK" />
+                                        <TextBlock x:Name="TpsPeak" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel ToolTip="Time to first token">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="TTFT" />
+                                        <TextBlock x:Name="TpsTtft" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" ToolTip="READ: prompt processing speed (tok/s)">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="READ T/S" />
+                                        <TextBlock x:Name="TpsPrefill" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" ToolTip="Tokens generated in the running (or last) request">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="TOKENS" />
+                                        <TextBlock x:Name="TpsTokens" Style="{StaticResource StatValue}" Text="–" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.Row="2" Margin="0,6,0,0">
+                                    <c:Sparkline SeriesKey="tps" Color="#F4F4F4" />
+                                </Grid>
+                            </Grid>
+                        </c:HudPanel>
+
+                        <!-- VRAM -->
+                        <c:HudPanel Grid.Column="2" Title="VRAM" CacheMode="{StaticResource Cache}">
+                            <Grid>
+                                <TextBlock x:Name="VramPct" Style="{StaticResource HeadRight}" FontSize="10" Foreground="{StaticResource Muted}" Text="" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:RingGauge x:Name="VramRing" Height="104" VerticalAlignment="Center" Unit="GB" />
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <DockPanel Margin="0,0,0,7">
+                                            <Rectangle Width="7" Height="7" Fill="{StaticResource White}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="VramModel" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="MODEL" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,7">
+                                            <Rectangle Width="7" Height="7" Fill="{x:Static c:Pal.HatchB}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="VramOther" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="OTHER" />
+                                        </DockPanel>
+                                        <DockPanel>
+                                            <Rectangle Width="7" Height="7" Stroke="#4A4A4A" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="VramFree" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="FREE" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </c:HudPanel>
+
+                        <!-- RAM -->
+                        <c:HudPanel Grid.Column="4" Title="SYS.RAM" CacheMode="{StaticResource Cache}">
+                            <Grid>
+                                <TextBlock x:Name="RamPct" Style="{StaticResource HeadRight}" FontSize="10" Foreground="{StaticResource Muted}" Text="" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:RingGauge x:Name="RamRing" Height="104" VerticalAlignment="Center" Unit="GB" />
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <DockPanel Margin="0,0,0,7" ToolTip="Memory used by the local LLM server processes">
+                                            <Rectangle Width="7" Height="7" Fill="{StaticResource White}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="RamLlm" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="LLM" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,7" ToolTip="Model weights held in system RAM (CPU offload)">
+                                            <Rectangle Width="7" Height="7" Stroke="{StaticResource White}" StrokeThickness="1" StrokeDashArray="1 1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="RamModel" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="WEIGHTS" />
+                                        </DockPanel>
+                                        <DockPanel>
+                                            <Rectangle Width="7" Height="7" Stroke="#4A4A4A" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="RamFree" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="FREE" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </c:HudPanel>
+
+                        <!-- GPU -->
+                        <c:HudPanel Grid.Column="6" Title="GPU" CacheMode="{StaticResource Cache}">
+                            <Grid>
+                                <TextBlock x:Name="GpuShort" Style="{StaticResource HeadRight}" FontSize="10" Foreground="{StaticResource Muted}" Text="" MaxWidth="130" TextTrimming="CharacterEllipsis" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:RingGauge x:Name="GpuRing" Height="104" VerticalAlignment="Center" ShowPercent="True" Total="100" />
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <DockPanel Margin="0,0,0,6">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Ellipse x:Name="TempDot" Width="5" Height="5" Fill="{StaticResource Crit}" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                                <TextBlock x:Name="GpuTemp" Style="{StaticResource KvValue}" Text="–" />
+                                                <TextBlock Style="{StaticResource KvLabel}" Text=" °C" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="TEMP" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <TextBlock x:Name="GpuPower" Style="{StaticResource KvValue}" Text="–" />
+                                                <TextBlock x:Name="GpuPowerLimit" Style="{StaticResource KvLabel}" Text="/– W" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="PWR" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <TextBlock x:Name="GpuClock" Style="{StaticResource KvValue}" Text="–" />
+                                                <TextBlock Style="{StaticResource KvLabel}" Text=" MHZ" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="SM" />
+                                        </DockPanel>
+                                        <DockPanel ToolTip="PCIe traffic received (RX) and transmitted (TX) by the GPU, MB/s">
+                                            <TextBlock x:Name="GpuPcie" DockPanel.Dock="Right" Style="{StaticResource KvValue}" FontSize="11" Text="–" Foreground="#BDBDBD" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="PCIE" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </c:HudPanel>
+                    </Grid>
+
+                    <!-- HERO + agent.log -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" MinWidth="300" />
+                        </Grid.ColumnDefinitions>
+                        <c:HudPanel x:Name="HeroPanel" Title="SIGNAL // FIELD" Padding="1,0,1,1">
+                            <Grid ClipToBounds="True">
+                                <c:SignalField x:Name="Field" />
+                                <!-- live readout -->
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0" Background="#D8000000" BorderBrush="#3A3A3A" BorderThickness="1" Padding="10,6,12,6" CacheMode="{StaticResource Cache}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource Inverted}">
+                                                <TextBlock x:Name="HeroTpsLabel" Text="TOK/S LIVE" FontSize="10" FontWeight="Bold" Foreground="#000000" />
+                                            </Border>
+                                            <TextBlock x:Name="HeroState" Text="IDLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Dim}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <c:GlowText x:Name="TpsBig" FontSize="46" Text="0.0" MinWidth="120" />
+                                            <TextBlock Text="TOK/S" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="4,0,0,10" />
+                                        </StackPanel>
+                                        <Border BorderBrush="#2E2E2E" BorderThickness="0,1,0,0" Padding="0,4,0,0">
+                                            <TextBlock FontSize="11" ToolTip="READ: prompt processing (prefill) speed of the last request">
+                                                <Run x:Name="HeroReadLabel" Text="READ" Foreground="{StaticResource Muted}" FontWeight="Bold" /><Run Text="  " /><Run x:Name="HeroRead" Text="–" Foreground="{StaticResource White}" FontWeight="Bold" FontSize="15" /><Run Text=" TOK/S" Foreground="{StaticResource Muted}" />
+                                            </TextBlock>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                                <!-- model pill, centred below the hubs like the LCD -->
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="1.15*" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="1" HorizontalAlignment="Center" Background="#E6000000" BorderBrush="#D8D8D8" BorderThickness="1" Padding="8,2" CacheMode="{StaticResource Cache}">
+                                        <TextBlock x:Name="HeroModel" Text="NO MODEL LOADED" FontSize="11" Foreground="{StaticResource White}" MaxWidth="420" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="HeroFoot" CacheMode="{StaticResource Cache}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,5" Padding="5,1" FontSize="9.5" Background="#D0000000" Foreground="#8A8A8A" Text="" />
+                            </Grid>
+                        </c:HudPanel>
+                        <c:HudPanel x:Name="LogPanel" Grid.Column="2" Title="AGENT.LOG" Meta="TAIL -F" Ruler="True" Padding="10,6,12,6" CacheMode="{StaticResource Cache}">
+                            <c:AgentLog x:Name="AgentLogView" />
+                        </c:HudPanel>
+                    </Grid>
+
+                    <!-- Charts -->
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.25*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <c:HudPanel Title="MEMORY // GB" Padding="10,8,10,6">
+                            <Grid>
+                                <Border Style="{StaticResource SegHost}" Margin="0,-29,0,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <StackPanel x:Name="SegMem" Orientation="Horizontal" />
+                                </Border>
+                                <c:LiveChart x:Name="MemChart" YUnit="GB" />
+                            </Grid>
+                        </c:HudPanel>
+                        <c:HudPanel Grid.Column="2" Title="WRITE // TOK/S" Padding="10,8,10,6"
+                                    ToolTip="Measured only for traffic through the proxy. The dashed line is the average of the running (or last) generation.">
+                            <Grid>
+                                <Border Style="{StaticResource SegHost}" Margin="0,-29,0,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <StackPanel x:Name="SegTps" Orientation="Horizontal" />
+                                </Border>
+                                <c:LiveChart x:Name="TpsChart" YUnit="tok/s" />
+                            </Grid>
+                        </c:HudPanel>
+                        <c:HudPanel Grid.Column="4" Title="GPU // %" Padding="10,8,10,6" ToolTip="Utilisation, memory controller and power (as % of the power limit)">
+                            <Grid>
+                                <Border Style="{StaticResource SegHost}" Margin="0,-29,0,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <StackPanel x:Name="SegGpu" Orientation="Horizontal" />
+                                </Border>
+                                <c:LiveChart x:Name="GpuChart" FixedMax="100" YUnit="%" />
+                            </Grid>
+                        </c:HudPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- Right column -->
+                <ScrollViewer x:Name="RightScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" Margin="0,0,-6,0" Padding="0,0,6,0">
+                    <Grid MinHeight="{Binding ViewportHeight, ElementName=RightScroll}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <!-- Active model -->
+                        <c:HudPanel Title="MODEL // ACTIVE" Ruler="True" CacheMode="{StaticResource Cache}">
+                            <StackPanel>
+                                <StackPanel x:Name="ExpireBadge" Style="{StaticResource HeadRight}" Orientation="Horizontal" ToolTip="Time before the server unloads the model (keep_alive)">
+                                    <TextBlock Text="TTL " FontSize="10" Foreground="{StaticResource Dim}" />
+                                    <TextBlock x:Name="ExpireText" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Text}" Text="–" />
+                                </StackPanel>
+                                <StackPanel x:Name="ModelPanel" Margin="0,2,0,0">
+                                    <TextBlock x:Name="ModelName" FontSize="13" Foreground="{StaticResource White}" TextWrapping="Wrap" Text="–" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <Border Style="{StaticResource Badge}" Margin="0,0,5,4"><TextBlock x:Name="ModelFamily" FontSize="10" Foreground="{StaticResource Muted}" Text="–" /></Border>
+                                        <Border Style="{StaticResource Badge}" Margin="0,0,5,4"><TextBlock x:Name="ModelParams" FontSize="10" Foreground="{StaticResource Muted}" Text="–" /></Border>
+                                        <Border Style="{StaticResource Badge}" Margin="0,0,5,4"><TextBlock x:Name="ModelQuant" FontSize="10" Foreground="{StaticResource Muted}" Text="–" /></Border>
+                                        <Border Style="{StaticResource Badge}" Background="{StaticResource White}" BorderBrush="{StaticResource White}" Margin="0,0,5,4"><TextBlock x:Name="ModelSize" FontSize="10" FontWeight="Bold" Foreground="#000000" Text="–" /></Border>
+                                    </WrapPanel>
+                                    <StackPanel x:Name="SplitPanel">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="WEIGHT SPLIT" Margin="0,8,0,5" />
+                                        <c:StackedBar x:Name="ModelSplit" BarHeight="10" Height="10" Margin="0,0,0,8" />
+                                        <DockPanel>
+                                            <TextBlock x:Name="SplitGpu" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <Rectangle Width="7" Height="7" Fill="{StaticResource White}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="IN VRAM (GPU)" Margin="7,0,0,0" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,5,0,0">
+                                            <TextBlock x:Name="SplitRam" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <Rectangle Width="7" Height="7" Fill="{x:Static c:Pal.HatchB}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="IN RAM (CPU)" Margin="7,0,0,0" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <DockPanel Margin="0,5,0,0">
+                                            <TextBlock x:Name="ModelProvider" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="SERVER" Margin="14,0,0,0" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,5,0,0">
+                                            <TextBlock x:Name="ModelCtx" DockPanel.Dock="Right" Style="{StaticResource KvValue}" Text="–" />
+                                            <TextBlock Style="{StaticResource KvLabel}" Text="CONTEXT" Margin="14,0,0,0" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <Button x:Name="UnloadBtn" Style="{StaticResource Btn}" Margin="0,12,0,0" HorizontalAlignment="Stretch" Click="Unload_Click" AutomationProperties.Name="Unload from memory" ToolTip="Free VRAM and RAM by unloading the model (Ollama only)" ToolTipService.ShowOnDisabled="True">
+                                        <TextBlock Text="[ UNLOAD FROM MEMORY ]" />
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel x:Name="ModelEmpty" Margin="0,4,0,2" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="&gt; NO MODEL IN MEMORY" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Load one from the MODELS page or send a request." TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </c:HudPanel>
+
+                        <!-- Generation -->
+                        <c:HudPanel x:Name="GenPanel" Grid.Row="1" Title="GEN // LAST" Margin="0,10,0,0" CacheMode="{StaticResource Cache}">
+                            <StackPanel>
+                                <Button x:Name="BenchBtn" Style="{StaticResource BtnSmall}" Margin="0,-29,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8,1" Click="Bench_Click" AutomationProperties.Name="Benchmark" ToolTip="Run a short test generation on the loaded model">
+                                    <TextBlock Text="&gt; BENCHMARK" />
+                                </Button>
+                                <Grid Margin="0,0,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Margin="0,0,8,8">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="TOKENS" />
+                                        <TextBlock x:Name="GenTokens" Style="{StaticResource StatValue}" FontSize="16" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,0,8">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="DURATION" />
+                                        <TextBlock x:Name="GenElapsed" Style="{StaticResource StatValue}" FontSize="16" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Margin="0,0,8,0">
+                                        <TextBlock Style="{StaticResource StatLabel}" Text="WRITE TOK/S" />
+                                        <TextBlock x:Name="GenTps" Style="{StaticResource StatValue}" FontSize="16" Text="–" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1">
+                                        <TextBlock x:Name="GenFourthLabel" Style="{StaticResource StatLabel}" Text="TTFT (MS)" />
+                                        <TextBlock x:Name="GenFourth" Style="{StaticResource StatValue}" FontSize="16" Text="–" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="GenFoot" Style="{StaticResource Label}" FontSize="10" Foreground="{StaticResource Dim}" Margin="0,8,0,0" Text="" />
+                            </StackPanel>
+                        </c:HudPanel>
+
+                        <!-- Diagnostics -->
+                        <c:HudPanel Grid.Row="2" Title="DIAGNOSTICS" Margin="0,10,0,0" VerticalAlignment="Stretch" CacheMode="{StaticResource Cache}">
+                            <ItemsControl x:Name="DiagList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="14" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Width="5" Height="5" Fill="{Binding Dot}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="1,5,0,0" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource White}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </c:HudPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ============ MODELS ============ -->
+            <ScrollViewer x:Name="PageModels" Grid.Row="1" Visibility="Collapsed">
+                <StackPanel Margin="20,16,20,24">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PageNum}"><TextBlock Text="02" FontWeight="Bold" Foreground="#000000" /></Border>
+                        <TextBlock Style="{StaticResource PageTitle}" Text="MODELS" />
+                        <TextBlock Style="{StaticResource Caps}" Text="  // LOCAL.REGISTRY" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,6,0,14" x:Name="ModelsSubtitle" Text="Models served by your local servers or found on disk." />
+                    <c:HudPanel Title="INSTALLED" Ruler="True" Padding="12,8,14,8">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="80" /><ColumnDefinition Width="100" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="NAME" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="SOURCE" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Th}" Text="PARAMS" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="QUANT" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="SIZE" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Th}" Text="FIT" />
+                                <TextBlock Grid.Column="6" Style="{StaticResource Th}" Text="STATE" />
+                            </Grid>
+                            <ItemsControl x:Name="ModelsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="80" /><ColumnDefinition Width="100" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" ToolTip="{Binding Name}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Provider}" ToolTip="{Binding Provider}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" Foreground="{StaticResource Muted}" />
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Td}" Text="{Binding Params}" Foreground="{StaticResource Muted}" />
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Quant}" Foreground="{StaticResource Muted}" />
+                                                <TextBlock Grid.Column="4" Style="{StaticResource Td}" Text="{Binding Size}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                                <Border Grid.Column="5" Style="{StaticResource Badge}" Background="{Binding FitBg}" BorderBrush="{Binding FitFg}">
+                                                    <TextBlock Text="{Binding Fit}" FontSize="10" FontWeight="Bold" Foreground="{Binding FitFg}" />
+                                                </Border>
+                                                <Border Grid.Column="6" Style="{StaticResource Inverted}" Visibility="{Binding ActiveVis}" Padding="6,1">
+                                                    <TextBlock Text="● ACTIVE" FontSize="10" FontWeight="Bold" Foreground="#000000" />
+                                                </Border>
+                                                <Button Grid.Column="7" Style="{StaticResource BtnSmall}" Content="{Binding Action}" Tag="{Binding}" Visibility="{Binding ActionVis}" Click="ModelAction_Click" HorizontalAlignment="Right" MinWidth="96" IsEnabled="{Binding Enabled}" AutomationProperties.Name="{Binding AutoName}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="ModelsEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No installed models found." Visibility="Collapsed" />
+                        </StackPanel>
+                    </c:HudPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,4">
+                        <TextBlock Style="{StaticResource PageTitle}" FontSize="14" Text="PERFORMANCE PER MODEL" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,0,0,10" Text="Averages over the generations that went through the proxy." />
+                    <c:HudPanel Title="BENCH.STATS" Ruler="True" Padding="12,8,14,8">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="70" /><ColumnDefinition Width="220" /><ColumnDefinition Width="90" /><ColumnDefinition Width="100" /><ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="MODEL" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="RUNS" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Th}" Text="AVG WRITE TOK/S" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="BEST WRITE" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="AVG TTFT" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Th}" Text="AVG READ" />
+                            </Grid>
+                            <ItemsControl x:Name="StatsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="70" /><ColumnDefinition Width="220" /><ColumnDefinition Width="90" /><ColumnDefinition Width="100" /><ColumnDefinition Width="110" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Model}" ToolTip="{Binding Model}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Runs}" Foreground="{StaticResource Muted}" />
+                                                <Grid Grid.Column="2" Margin="0,0,20,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="56" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Style="{StaticResource Td}" Text="{Binding Avg}" Foreground="{StaticResource White}" FontWeight="Bold" />
+                                                    <Border Grid.Column="1" Height="6" Background="#161616" VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{Binding Bar}" />
+                                                                <ColumnDefinition Width="{Binding Rest}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Background="{x:Static c:Pal.HatchB}" />
+                                                            <Border Width="2" HorizontalAlignment="Right" Background="{StaticResource White}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Best}" />
+                                                <TextBlock Grid.Column="4" Style="{StaticResource Td}" Text="{Binding Ttft}" />
+                                                <TextBlock Grid.Column="5" Style="{StaticResource Td}" Text="{Binding Prefill}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="StatsEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No stats yet: averages appear after the first generations." Visibility="Collapsed" />
+                        </StackPanel>
+                    </c:HudPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============ HISTORY ============ -->
+            <ScrollViewer x:Name="PageHistory" Grid.Row="1" Visibility="Collapsed">
+                <StackPanel Margin="20,16,20,24">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PageNum}"><TextBlock Text="03" FontWeight="Bold" Foreground="#000000" /></Border>
+                        <TextBlock Style="{StaticResource PageTitle}" Text="HISTORY" />
+                        <TextBlock Style="{StaticResource Caps}" Text="  // PROXY" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,6,0,14" Text="Recent generations through the proxy and session totals." />
+                    <UniformGrid Columns="4" Margin="-5,0">
+                        <c:HudPanel Title="TOTAL TOKENS" Margin="5,0">
+                            <TextBlock x:Name="SessTokens" Style="{StaticResource Num}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,4,0,0" Text="–" />
+                        </c:HudPanel>
+                        <c:HudPanel Title="REQUESTS" Margin="5,0">
+                            <TextBlock x:Name="SessReq" Style="{StaticResource Num}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,4,0,0" Text="–" />
+                        </c:HudPanel>
+                        <c:HudPanel Title="AVG WRITE TOK/S" Margin="5,0">
+                            <TextBlock x:Name="SessAvg" Style="{StaticResource Num}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,4,0,0" Text="–" />
+                        </c:HudPanel>
+                        <c:HudPanel Title="PEAK WRITE TOK/S" Margin="5,0">
+                            <TextBlock x:Name="SessPeak" Style="{StaticResource Num}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,4,0,0" Text="–" />
+                        </c:HudPanel>
+                    </UniformGrid>
+
+                    <c:HudPanel Title="WRITE TOK/S PER REQUEST" Margin="0,10,0,0" Ruler="True">
+                        <StackPanel>
+                            <TextBlock x:Name="BarsCaption" Style="{StaticResource HeadRight}" FontSize="10" Foreground="{StaticResource Dim}" Text="" />
+                            <c:BarChart x:Name="HistBars" Height="170" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </c:HudPanel>
+
+                    <c:HudPanel Title="REQUEST.LOG" Margin="0,10,0,0" Padding="12,8,14,8">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="100" /><ColumnDefinition Width="72" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="TIME" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="MODEL" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Th}" Text="ENDPOINT" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="PROMPT" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="OUTPUT" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Th}" Text="TTFT" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="6" Style="{StaticResource Th}" Text="WRITE" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="7" Style="{StaticResource Th}" Text="READ" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="8" Style="{StaticResource Th}" Text="DURATION" HorizontalAlignment="Right" />
+                            </Grid>
+                            <ItemsControl x:Name="RecentList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}" MinHeight="30">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="100" /><ColumnDefinition Width="72" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Time}" Foreground="{StaticResource Dim}" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Model}" ToolTip="{Binding Model}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Td}" Text="{Binding Endpoint}" Foreground="{StaticResource Muted}" FontSize="10.5" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Prompt}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="4" Style="{StaticResource Td}" Text="{Binding Completion}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="5" Style="{StaticResource Td}" Text="{Binding Ttft}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="6" Style="{StaticResource Td}" Text="{Binding Tps}" HorizontalAlignment="Right" Margin="0,0,12,0" Foreground="{StaticResource White}" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="7" Style="{StaticResource Td}" Text="{Binding Prefill}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="8" Style="{StaticResource Td}" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="RecentEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No generations recorded yet." Visibility="Collapsed" />
+                        </StackPanel>
+                    </c:HudPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============ GPU PROCESSES ============ -->
+            <ScrollViewer x:Name="PageProcs" Grid.Row="1" Visibility="Collapsed">
+                <StackPanel Margin="20,16,20,24">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PageNum}"><TextBlock Text="04" FontWeight="Bold" Foreground="#000000" /></Border>
+                        <TextBlock Style="{StaticResource PageTitle}" Text="GPU PROCESSES" />
+                        <TextBlock Style="{StaticResource Caps}" Text="  // DEDICATED.VRAM" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <TextBlock x:Name="ProcsSubtitle" Style="{StaticResource Label}" Margin="0,6,0,14" Text="Video memory used by each process." />
+                    <c:HudPanel Title="VRAM.ALLOC" Ruler="True" Padding="12,8,14,8">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="PROCESS" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="PID" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Th}" Text="SHARE OF VRAM" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="VRAM" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                            </Grid>
+                            <ItemsControl x:Name="ProcList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="110" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" ToolTip="{Binding Name}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding PidText}" Foreground="{StaticResource Muted}" />
+                                                <Border Grid.Column="2" Height="6" Background="#161616" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{Binding Bar}" />
+                                                            <ColumnDefinition Width="{Binding Rest}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{x:Static c:Pal.HatchB}" />
+                                                        <Border Width="2" HorizontalAlignment="Right" Background="{StaticResource White}" />
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Vram}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                                <Button Grid.Column="4" Style="{StaticResource BtnSmall}" Content="KILL" Tag="{Binding}" Click="Kill_Click" HorizontalAlignment="Right" MinWidth="86"
+                                                        ToolTip="Terminate the process (asks for confirmation)" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="ProcsEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No GPU processes detected." Visibility="Collapsed" />
+                        </StackPanel>
+                    </c:HudPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============ SYSTEM ============ -->
+            <ScrollViewer x:Name="PageSystem" Grid.Row="1" Visibility="Collapsed">
+                <StackPanel Margin="20,16,20,24">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Border Style="{StaticResource PageNum}"><TextBlock Text="05" FontWeight="Bold" Foreground="#000000" /></Border>
+                        <TextBlock Style="{StaticResource PageTitle}" Text="SYSTEM" />
+                        <TextBlock Style="{StaticResource Caps}" Text="  // THIS.PC" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <c:HudPanel Title="MACHINE // LIVE" Padding="6" Margin="0,0,0,10">
+                        <c:MachineView Height="400" ToolTip="Drag to turn. Lit cells show used memory and CPU load." AutomationProperties.Name="3D view of this PC. The same figures are in the tables below." />
+                    </c:HudPanel>
+                    <c:HudPanel Title="GPUS" Ruler="True" Padding="12,8,14,8">
+                        <StackPanel>
+                            <Grid Height="28" Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="130" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Th}" Text="NAME" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="VRAM" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Th}" Text="LOAD" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="TEMP" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Th}" Text="POWER" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                            </Grid>
+                            <ItemsControl x:Name="GpuList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Row}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="80" /><ColumnDefinition Width="130" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Td}" Text="{Binding Name}" ToolTip="{Binding Name}" Foreground="{StaticResource White}" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Td}" Text="{Binding Vram}" />
+                                                <Border Grid.Column="2" Height="6" Background="#161616" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{Binding Bar}" />
+                                                            <ColumnDefinition Width="{Binding Rest}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{x:Static c:Pal.HatchB}" />
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Td}" Text="{Binding Load}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="4" Style="{StaticResource Td}" Text="{Binding Temp}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="5" Style="{StaticResource Td}" Text="{Binding Power}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <Button Grid.Column="6" Style="{StaticResource BtnSmall}" Content="{Binding Action}" Tag="{Binding Name}" Click="MonitorGpu_Click" IsEnabled="{Binding CanSelect}" HorizontalAlignment="Right" MinWidth="110" ToolTip="Show this GPU on the dashboard" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="GpusEmpty" Style="{StaticResource Label}" Margin="4,12" Text="&gt; No GPU detected: models run on the CPU." />
+                        </StackPanel>
+                    </c:HudPanel>
+                    <c:HudPanel Title="INVENTORY" Ruler="True" Padding="16,10,20,10" Margin="0,10,0,0">
+                        <TextBlock x:Name="SystemText" Style="{StaticResource Body}" LineHeight="21" TextWrapping="Wrap" TextTrimming="None" />
+                    </c:HudPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============ ADVISOR ============ -->
+            <Grid x:Name="PageAdvisor" Grid.Row="1" Visibility="Collapsed" Margin="20,16,20,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="420" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <Border Style="{StaticResource PageNum}"><TextBlock Text="06" FontWeight="Bold" Foreground="#000000" /></Border>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="ADVISOR" />
+                    <TextBlock Style="{StaticResource Caps}" Text="  // LOCAL.ONLY" VerticalAlignment="Center" Margin="0,4,0,0" />
+                </StackPanel>
+                <c:HudPanel Grid.Row="1" Title="ASK YOUR MODEL" Padding="14,10,14,12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                            <Button x:Name="AskBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="ASK" Click="Ask_Click" IsDefault="True" MinWidth="90" Margin="8,0,0,0" />
+                            <TextBox x:Name="AskBox" MaxLength="2000" Background="#000000" Foreground="{StaticResource White}" CaretBrush="{StaticResource White}" BorderBrush="#4A4A4A" FontFamily="{StaticResource FontMono}" FontSize="12" Padding="8,7" AutomationProperties.Name="Question" />
+                        </DockPanel>
+                        <ScrollViewer x:Name="AskScroll" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="AskLog">
+                                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" TextTrimming="None" Text="Ask about this PC: which model to use, why it is slow, what is filling the VRAM. The model in memory answers from the live data. Nothing leaves your computer, and it cannot change anything. Local models can be wrong: check important answers against the figures." />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </c:HudPanel>
+                <c:HudPanel Grid.Row="1" Grid.Column="2" Title="ADVICE" Ruler="True">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=DiagList}" ItemTemplate="{Binding ItemTemplate, ElementName=DiagList}" />
+                    </ScrollViewer>
+                </c:HudPanel>
+            </Grid>
+
+            <!-- ============ SETTINGS ============ -->
+            <ScrollViewer x:Name="PageSettings" Grid.Row="1" Visibility="Collapsed">
+                <StackPanel Margin="20,16,20,24" Width="860" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PageNum}"><TextBlock Text="07" FontWeight="Bold" Foreground="#000000" /></Border>
+                        <TextBlock Style="{StaticResource PageTitle}" Text="SETTINGS" />
+                        <TextBlock Style="{StaticResource Caps}" Text="  // CONFIG" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,6,0,14" Text="Preferences are saved automatically." />
+                    <c:HudPanel Title="PREFERENCES" Ruler="True" Padding="16,6,20,6">
+                        <StackPanel>
+                            <DockPanel Margin="0,12">
+                                <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}">
+                                    <StackPanel x:Name="SegDefault" Orientation="Horizontal" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="DEFAULT CHART WINDOW" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Time range every chart shows at startup." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}">
+                                    <StackPanel x:Name="SegFps" Orientation="Horizontal" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="ANIMATION FRAME RATE" />
+                                    <TextBlock Style="{StaticResource Label}" Text="60 is smooth and light; MAX follows the monitor refresh rate." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <CheckBox x:Name="OptSmooth" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Opt_Click" AutomationProperties.Name="Smooth curves" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="SMOOTH CURVES" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Monotone interpolation between samples (no fake peaks)." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <CheckBox x:Name="OptFill" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Opt_Click" AutomationProperties.Name="Fill under curves" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="FILL UNDER CURVES" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Scanline hatching under each series." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <CheckBox x:Name="OptTop" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Opt_Click" AutomationProperties.Name="Always on top" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="ALWAYS ON TOP" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Keeps the main window above other windows." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <CheckBox x:Name="OptWidget" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Opt_Click" AutomationProperties.Name="Open the widget at startup" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="OPEN WIDGET AT STARTUP" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Also shows the compact widget when the app opens." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1A1A1A" />
+                            <DockPanel Margin="0,12">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Slider x:Name="OptOpacity" Width="180" Minimum="0.4" Maximum="1" SmallChange="0.05" LargeChange="0.1" ValueChanged="Opacity_Changed" AutomationProperties.Name="Widget opacity" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OptOpacityText" Style="{StaticResource Num}" FontWeight="Bold" Width="44" TextAlignment="Right" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="WIDGET OPACITY" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Transparency of the compact window." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="#1C1C1C" />
+                            <DockPanel Margin="0,12">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="EDIT LIST" Click="EditCustom_Click" MinWidth="110" AutomationProperties.Name="Edit my servers and folders" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Text="MY SERVERS AND FOLDERS" />
+                                    <TextBlock Style="{StaticResource Label}" Text="Servers on other PCs, API keys and extra model folders." Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </c:HudPanel>
+                    <TextBlock x:Name="SettingsPath" Style="{StaticResource Label}" FontSize="10" Foreground="{StaticResource Dim}" Margin="2,10,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ================= TOASTS ================= -->
+        <StackPanel x:Name="Toasts" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20" Width="380" />
+
+        <!-- ================= CONFIRM DIALOG ================= -->
+        <Grid x:Name="Dialog" Grid.RowSpan="3" Visibility="Collapsed" Background="#D0000000">
+            <c:HudPanel Title="!! CONFIRM" Meta="IRREVERSIBLE" Ruler="True" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,12,22,18" Background="#000000">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource Crit}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="DialogTitle" FontSize="14" FontWeight="Bold" Foreground="{StaticResource White}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="DialogText" Style="{StaticResource Body}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,12,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button x:Name="DialogCancel" Style="{StaticResource Btn}" Content="CANCEL" Click="DialogCancel_Click" IsCancel="True" MinWidth="100" />
+                        <Button x:Name="DialogOk" Style="{StaticResource BtnDanger}" Content="KILL" Click="DialogOk_Click" Margin="10,0,0,0" MinWidth="100" />
+                    </StackPanel>
+                </StackPanel>
+            </c:HudPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,26 @@
+# Push a tag such as v1.0.0 to publish a release with the ready-to-run zip.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: pip install -r backend/requirements-dev.txt
+      - run: python -m pytest -q backend/tests
+      - run: ./build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+      - run: |
+          $pre = if ($env:GITHUB_REF_NAME -like '*-*') { '--prerelease' }
+          gh release create $env:GITHUB_REF_NAME (Get-Item dist/*.zip) --generate-notes $pre
+        env:
+          GH_TOKEN: ${{ github.token }}
