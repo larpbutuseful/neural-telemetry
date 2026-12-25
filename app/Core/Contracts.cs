@@ -74,12 +74,17 @@ public static class Json
         PropertyNameCaseInsensitive = true,
         NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
     };
+
+    /// <summary>Engines started with a file can use its path as the model name, which would show the user's folders. Same rule as shown_name in library.py.</summary>
+    public static string ShownName(string? name) =>
+        name is { Length: > 2 } && (name.Contains('\\') || name[0] is '/' or '~' or '.' || (name[1] == ':' && name[2] == '/') || name.StartsWith("file:", StringComparison.Ordinal))
+            ? name.TrimEnd('/', '\\') is var n ? n[(n.LastIndexOfAny(['/', '\\']) + 1)..] : "" : name ?? "";
 }
 
 public sealed class LoadedModel
 {
     public string Url { get; set; } = "";   // server that holds it
-    public string Name { get; set; } = "";
+    public string Name { get => _name; set => _name = Json.ShownName(value); } private string _name = "";
     public double SizeGb { get; set; }
     public double VramGb { get; set; }
     public double RamGb { get; set; }       // size - vram (offloaded to system RAM)
@@ -123,7 +128,7 @@ public sealed class ProviderInfo
 public sealed class InstalledModel
 {
     public string Url { get; set; } = "";   // server that has it, "" for a file on disk
-    public string Name { get; set; } = "";
+    public string Name { get => _name; set => _name = Json.ShownName(value); } private string _name = "";
     public double SizeGb { get; set; }
     public string Quant { get; set; } = "";
     public string Params { get; set; } = "";
@@ -177,7 +182,7 @@ public sealed class GenRecord
 {
     public long Id { get; set; }
     public double Ts { get; set; }          // unix epoch seconds
-    public string Model { get; set; } = "";
+    public string Model { get => _model; set => _model = Json.ShownName(value); } private string _model = "";
     public string Endpoint { get; set; } = "";
     public int PromptTokens { get; set; }
     public int CompletionTokens { get; set; }
@@ -190,7 +195,7 @@ public sealed class GenRecord
 
 public sealed class ModelStat
 {
-    public string Model { get; set; } = "";
+    public string Model { get => _model; set => _model = Json.ShownName(value); } private string _model = "";
     public int Runs { get; set; }
     public double AvgTps { get; set; }
     public double BestTps { get; set; }
@@ -235,7 +240,7 @@ public sealed class TokTick
 {
     public double T { get; set; }            // unix epoch
     public string Req { get; set; } = "";
-    public string Model { get; set; } = "";
+    public string Model { get => _model; set => _model = Json.ShownName(value); } private string _model = "";
     public int Tokens { get; set; }          // completion tokens so far in this request
     public int PromptTokens { get; set; }    // if known (0 otherwise)
     public double LiveTps { get; set; }      // sliding-window tok/s

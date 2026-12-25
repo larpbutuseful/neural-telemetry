@@ -858,7 +858,7 @@ public partial class MainWindow : Window
         var (ok, msg) = await _hub.PostActionAsync("/api/monitor/ask", new { question = q, live = LiveSummary(), history = _chat.TakeLast(8).Select(m => new { m.role, m.content }) });
         string text = msg, who = "AI";
         if (ok)
-            try { using var doc = System.Text.Json.JsonDocument.Parse(msg); text = doc.RootElement.GetProperty("answer").GetString() ?? ""; who = "ASSISTANT // " + Short(doc.RootElement.GetProperty("model").GetString() ?? ""); }
+            try { using var doc = System.Text.Json.JsonDocument.Parse(msg); text = doc.RootElement.GetProperty("answer").GetString() ?? ""; who = "ASSISTANT // " + Short(Json.ShownName(doc.RootElement.GetProperty("model").GetString())); }
             catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException) { }
         if (ok) { _chat.Add(("user", q)); _chat.Add(("assistant", text)); }
         reply.Tag.Text = ok ? who : "ERR";

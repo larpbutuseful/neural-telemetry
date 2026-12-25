@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+import library
+
 Note = Dict[str, str]
 GB = 1024 ** 3
 MEMORY_TYPES = {20: "DDR", 21: "DDR2", 24: "DDR3", 26: "DDR4", 34: "DDR5", 30: "LPDDR4", 35: "LPDDR5"}
@@ -107,20 +109,20 @@ def advise(providers: List[Any], loaded: List[Dict[str, Any]], installed: List[D
     unknown: List[Dict[str, Any]] = []
     for m in loaded:
         if m.get("remote"):
-            note("info", "RUNS ON ANOTHER PC", f"{m['name']} is on {m['url'].split('//')[-1]}: its memory is not visible from here.")
+            note("info", "RUNS ON ANOTHER PC", f"{library.shown_name(m['name'])} is on {m['url'].split('//')[-1]}: its memory is not visible from here.")
         elif not m["split_known"]:
             unknown.append(m)
         elif m["cpu_pct"] > 5:
             heavy = m["cpu_pct"] > 50
             alt = best_model(installed, below_gb=m["size_gb"])
             note("warn" if heavy else "info", f"{'RAM OFFLOAD' if heavy else 'HYBRID SPLIT'} ({m['cpu_pct']:.0f}% CPU / {m['gpu_pct']:.0f}% GPU)",
-                 f"{m['name']} ({m['size_gb']:.1f} GB) is partly in system RAM, which limits its speed."
-                 + (f" {alt['name']} should fit entirely in VRAM." if alt else ""))
+                 f"{library.shown_name(m['name'])} ({m['size_gb']:.1f} GB) is partly in system RAM, which limits its speed."
+                 + (f" {library.shown_name(alt['name'])} should fit entirely in VRAM." if alt else ""))
         else:
-            note("ok", "100% GPU RESIDENT", f"{m['name']} runs entirely in VRAM.")
+            note("ok", "100% GPU RESIDENT", f"{library.shown_name(m['name'])} runs entirely in VRAM.")
 
     if unknown:
-        what = unknown[0]["name"] if len(unknown) == 1 else f"{len(unknown)} models"
+        what = library.shown_name(unknown[0]["name"]) if len(unknown) == 1 else f"{len(unknown)} models"
         note("info", "MEMORY SPLIT NOT REPORTED", f"{', '.join(sorted({m['provider'] for m in unknown}))} does not report the VRAM and RAM used by {what}.")
 
     usual = next((s for s in stats if last and s["model"] == last["model"] and s["runs"] >= 5), None)
@@ -133,7 +135,7 @@ def advise(providers: List[Any], loaded: List[Dict[str, Any]], installed: List[D
         note("warn", f"ONLY {disk_free_gb:.0f} GB FREE ON DISK", "Downloading a new model may fail.")
 
     if best and not any(m["name"] == best["name"] for m in loaded):
-        note("info", "BEST FIT FOR THIS PC", f"{best['name']} is the largest installed model estimated to run entirely in VRAM ({best['size_gb']:.1f} of {vram_gb:.0f} GB).")
+        note("info", "BEST FIT FOR THIS PC", f"{library.shown_name(best['name'])} is the largest installed model estimated to run entirely in VRAM ({best['size_gb']:.1f} of {vram_gb:.0f} GB).")
     fast = max((s for s in stats if s["runs"] >= 3), key=lambda s: s["avg_tps"], default=None)
     if fast and len(stats) > 1:
         note("info", "FASTEST MEASURED", f"{fast['model']}: {fast['avg_tps']:.0f} tok/s on average over {fast['runs']} runs.")

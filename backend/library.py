@@ -28,6 +28,12 @@ Model = Dict[str, Any]
 
 # ------------------------------------------------------------ places
 
+def shown_name(name: Any) -> str:
+    """A model name for the screen. Engines started with a file can use its path as the name, which would show the user's folders."""
+    name = str(name)
+    return re.split(r"[\\/]", name.rstrip("\\/"))[-1] if re.match(r"[~./]|[A-Za-z]:[\\/]|file:|.*\\", name) else name
+
+
 def _setting(path: Path, *keys: str) -> List[str]:
     """Folders named by these keys in a program's own JSON settings."""
     try:

@@ -31,7 +31,7 @@ def _n(count: int, one: str, many: str) -> str:
 
 def short(name: Any) -> str:
     """The part of a model name people use: no publisher, no default tag."""
-    text = " ".join(str(name).split()).rstrip("/").split("/")[-1].removesuffix(":latest").removesuffix(".gguf") or "?"
+    text = " ".join(library.shown_name(name).split()).rstrip("/").split("/")[-1].removesuffix(":latest").removesuffix(".gguf") or "?"
     return text if len(text) <= 48 else text[:47] + "…"
 
 

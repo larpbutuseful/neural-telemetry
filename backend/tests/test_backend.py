@@ -252,6 +252,12 @@ def test_params_and_inventory():
     assert advisor.summarise({})["cpu"] == ""
 
 
+def test_model_paths_are_not_shown():
+    names = {r"C:\Users\me\models\a-7b.gguf": "a-7b.gguf", "D:/m/a-7b.gguf": "a-7b.gguf", "/home/me/a-7b/": "a-7b", "./a.gguf": "a.gguf",
+             "org/a-7b": "org/a-7b", "hf.co/org/a-7b:Q4_0": "hf.co/org/a-7b:Q4_0", "a:latest": "a:latest"}
+    assert {k: library.shown_name(k) for k in names} == names
+
+
 # ------------------------------------------------------------ measuring
 
 def test_cached_prompt_is_not_a_reading_speed():

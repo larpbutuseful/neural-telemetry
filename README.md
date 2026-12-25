@@ -206,8 +206,8 @@ Your apps must then use port `11436` instead of `11435`.
 
 ## Known limits
 
-- Tested with real Ollama and llama.cpp servers and one homemade engine. The other engines are covered by replies rebuilt from their source code or documentation (`backend/tests/engines`): reports are welcome.
-- MY NETWORK is tested with several copies on one PC, not yet between two physical PCs. llama.cpp RPC workers and exo clusters are untested with real ones.
+- Tested with real Ollama, LM Studio and llama.cpp servers and one homemade engine. A real Transformers server was detected, but no model was run on it. The other engines are covered by replies rebuilt from their source code or documentation (`backend/tests/engines`): reports are welcome.
+- MY NETWORK is tested with several copies on one PC, not yet between two physical PCs. A real llama.cpp RPC worker was tested on one PC only. exo clusters are untested with real ones.
 - MY NETWORK works on IPv4 only. If Windows treats your network as "Public", its firewall can block the other PCs.
 - EXL2/EXL3, AWQ, GPTQ, ONNX and OpenVINO models on disk are tested with made-up files only. Models inside WSL are not seen.
 - The animated scenes use up to about one CPU core while they are visible. SETTINGS can lower the frame rate, and the SIGNAL scene is the lightest.
