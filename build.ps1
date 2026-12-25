@@ -1,6 +1,6 @@
 # Builds dist\NeuralTelemetry: a folder that runs on a PC without Python or .NET.
 # Needs the .NET 9 SDK (or newer) and: pip install -r backend\requirements-dev.txt
-param([string]$Version = '1.0.0-beta.1')
+param([string]$Version = '1.0.0-beta.2')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $out = 'dist\NeuralTelemetry'

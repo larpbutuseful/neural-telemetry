@@ -9,7 +9,7 @@
     <AssemblyName>NeuralTelemetry</AssemblyName>
     <RootNamespace>NeuralTelemetry</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0-beta.1</Version>
+    <Version>1.0.0-beta.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Neural Telemetry</Product>
     <Description>Live HUD for local LLM servers</Description>
